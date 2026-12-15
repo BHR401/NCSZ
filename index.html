@@ -562,12 +562,27 @@
 
       <!-- Form Tạo Tài Khoản Mới -->
       <div id="registerForm" style="display: none;">
-        <div class="gg-verify-box" id="ggRegStatusBox">
-          🔒 Bắt buộc đăng nhập Google trước khi lưu tài khoản mới. Không xác thực Google sẽ không lưu.
+        <div id="regKeyModeBox" style="display: none; margin-bottom: 10px; padding: 10px 12px; border-radius: 9px; background: #eff6ff; border: 1px solid #93c5fd;">
+          <div style="margin-bottom: 8px; text-align: center;">
+            <a href="https://bhr401.github.io/NSAK-studio-apikey/" target="_blank" rel="noopener noreferrer" style="color: #0068ff; font-weight: 800; font-size: 13px; text-decoration: underline;">
+              🔑 Lấy key đăng nhập miễn phí
+            </a>
+          </div>
+          <div class="auth-group" style="margin-bottom: 0;">
+            <label>Mã tạo tài khoản (NCSZ-405-...)</label>
+            <input type="text" id="regAltKeyInput" placeholder="NCSZ-405-<20-30 kí tự a-z; 0-9>" oninput="onRegAltKeyInput()" style="font-family: monospace;" />
+          </div>
         </div>
-        <button class="btn-google" id="btnGoogleVerifyForReg" onclick="handleGoogleVerifyForRegister()">
-          <span>G</span><span id="ggRegBtnText">Đăng nhập Google để mở khóa tạo tài khoản</span>
-        </button>
+
+        <div id="regGoogleModeBox">
+          <div class="gg-verify-box" id="ggRegStatusBox">
+            🔒 Bắt buộc đăng nhập Google hoặc bấm nút "Khác" (nhập mã NCSZ-405) để tạo tài khoản mới.
+          </div>
+          <button class="btn-google" id="btnGoogleVerifyForReg" onclick="handleGoogleVerifyForRegister()">
+            <span>G</span><span id="ggRegBtnText">Đăng nhập Google để mở khóa tạo tài khoản</span>
+          </button>
+        </div>
+
         <div class="auth-group" style="margin-top:10px;">
           <label>Tên</label>
           <input type="text" id="regName" placeholder="Nhập tên của bạn..." />
@@ -589,6 +604,7 @@
           </select>
         </div>
         <button class="btn-primary" id="btnRegSubmit" onclick="handleRegister()">Lưu &amp; Tạo tài khoản</button>
+        <button type="button" class="btn-switch" id="btnToggleAltRegMethod" onclick="toggleAltRegisterMethod()">Khác</button>
         <button class="btn-switch" onclick="toggleAuthMode(false)">Quay lại đăng nhập</button>
       </div>
 
@@ -1681,8 +1697,60 @@
 
     // 1. ĐĂNG NHẬP & ĐĂNG KÝ
     const GOOGLE_OAUTH_CLIENT_ID = '637520641410-di4c2812750eg19v1cb58q2al9pua2sa.apps.googleusercontent.com';
+    const NCSZ_ALT_KEY_PATTERN = /^NCSZ-405-[a-z0-9]{20,30}$/;
     let verifiedGoogleAccount = null;
     let pendingGoogleAuthPurpose = null;
+    let isAltKeyRegisterMode = false;
+
+    function getSavedNcszKeyFromStudio() {
+      try {
+        const list = JSON.parse(localStorage.getItem('custom_api_keys_v1') || '[]');
+        const activeId = localStorage.getItem('custom_active_api_key_id_v1');
+        const activeItem = list.find(it => it && it.id === activeId && NCSZ_ALT_KEY_PATTERN.test(String(it.secret || '').trim()));
+        if (activeItem) return String(activeItem.secret).trim();
+        const fallbackItem = list.find(it => it && NCSZ_ALT_KEY_PATTERN.test(String(it.secret || '').trim()));
+        return fallbackItem ? String(fallbackItem.secret).trim() : '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function onRegAltKeyInput() {
+      const inp = document.getElementById('regAltKeyInput');
+      const err = document.getElementById('authError');
+      if (!inp) return;
+      const val = inp.value.trim();
+      if (!val || NCSZ_ALT_KEY_PATTERN.test(val)) {
+        if (err) err.textContent = '';
+      }
+    }
+
+    function toggleAltRegisterMethod(forceAlt) {
+      isAltKeyRegisterMode = typeof forceAlt === 'boolean' ? forceAlt : !isAltKeyRegisterMode;
+      const keyBox = document.getElementById('regKeyModeBox');
+      const ggBox = document.getElementById('regGoogleModeBox');
+      const toggleBtn = document.getElementById('btnToggleAltRegMethod');
+      const sub = document.getElementById('authSubtitle');
+      const err = document.getElementById('authError');
+      if (err) err.textContent = '';
+
+      if (isAltKeyRegisterMode) {
+        if (keyBox) keyBox.style.display = 'block';
+        if (ggBox) ggBox.style.display = 'none';
+        if (toggleBtn) toggleBtn.textContent = 'Dùng đăng nhập Google';
+        if (sub) sub.textContent = 'Tạo tài khoản NCSZ bằng mã NCSZ-405';
+        const inp = document.getElementById('regAltKeyInput');
+        if (inp && !inp.value.trim()) {
+          const autoKey = getSavedNcszKeyFromStudio();
+          if (autoKey) inp.value = autoKey;
+        }
+      } else {
+        if (keyBox) keyBox.style.display = 'none';
+        if (ggBox) ggBox.style.display = 'block';
+        if (toggleBtn) toggleBtn.textContent = 'Khác';
+        if (sub) sub.textContent = 'Tạo tài khoản NCSZ mới (Google hoặc mã NCSZ-405)';
+      }
+    }
 
     function decodeJwtPayload(token) {
       try {
@@ -1865,10 +1933,11 @@
       document.getElementById('loginForm').style.display = isRegister ? 'none' : 'block';
       document.getElementById('registerForm').style.display = isRegister ? 'block' : 'none';
       document.getElementById('authSubtitle').textContent = isRegister
-        ? 'Tạo tài khoản NCSZ mới (Bắt buộc Google)'
+        ? 'Tạo tài khoản NCSZ mới (Google hoặc mã NCSZ-405)'
         : 'Đăng nhập vào hệ thống nhắn tin';
       if (isRegister) {
         resetGoogleRegVerification();
+        toggleAltRegisterMethod(false);
       }
     }
 
@@ -1926,9 +1995,20 @@
       const err = document.getElementById('authError');
       const btn = document.getElementById('btnRegSubmit');
 
-      if (!verifiedGoogleAccount || !verifiedGoogleAccount.email) {
-        err.textContent = 'Bạn phải đăng nhập Google trước khi tạo tài khoản — không xác thực Google sẽ không lưu tài khoản!';
-        return;
+      let authMeta = {};
+      if (isAltKeyRegisterMode) {
+        const altKeyVal = (document.getElementById('regAltKeyInput')?.value || '').trim();
+        if (!NCSZ_ALT_KEY_PATTERN.test(altKeyVal)) {
+          err.textContent = 'Mã tạo tài khoản phải có dạng NCSZ-405-<20 đến 30 kí tự chữ thường a-z và số 0-9>!';
+          return;
+        }
+        authMeta = { ncszKey: altKeyVal };
+      } else {
+        if (!verifiedGoogleAccount || !verifiedGoogleAccount.email) {
+          err.textContent = 'Bạn phải đăng nhập Google hoặc bấm nút "Khác" để nhập mã NCSZ-405 trước khi lưu tài khoản!';
+          return;
+        }
+        authMeta = { googleEmail: verifiedGoogleAccount.email };
       }
 
       if (!name || !birth || !pass) {
@@ -1957,7 +2037,7 @@
         ncszJsonDb.deletedUsers = ncszJsonDb.deletedUsers.filter(d => String(d).toLowerCase() !== name.toLowerCase());
       }
 
-      const newUser = { name, birth, pass, gender, googleEmail: verifiedGoogleAccount.email, createdAt: Date.now() };
+      const newUser = { name, birth, pass, gender, ...authMeta, createdAt: Date.now() };
       ncszJsonDb.users.push(newUser);
       saveJsonDb(ncszJsonDb);
 
@@ -1971,7 +2051,8 @@
 
       btn.disabled = false;
       btn.textContent = 'Lưu & Tạo tài khoản';
-      enterApp({ name, role: 0, birth, gender, googleEmail: verifiedGoogleAccount.email }, true);
+      if (document.getElementById('regAltKeyInput')) document.getElementById('regAltKeyInput').value = '';
+      enterApp({ name, role: 0, birth, gender, ...authMeta }, true);
       resetGoogleRegVerification();
     }
 
