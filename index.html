@@ -441,6 +441,7 @@
       .sidebar { width: 250px; }
     }
   </style>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
@@ -656,11 +657,17 @@
   <!-- Modal Menu Nhóm (≣) -->
   <div class="modal-bg" id="groupMenuModal">
     <div class="modal-card" style="max-width: 420px;">
-      <h3>// TÙY CHỌN NHÓM</h3>
+      <h3>// TÙY CHỌN</h3>
       <div id="groupMenuTargetName" style="font-size:13px; color:var(--text-sub); margin-bottom:14px;"></div>
       <div style="display:flex; flex-direction:column; gap:10px;">
-        <button class="btn-sm" style="padding:10px 12px; text-align:left; font-size:13.5px;" onclick="openGroupMembersModal()">
+        <button class="btn-sm" id="menuGroupMembersBtn" style="padding:10px 12px; text-align:left; font-size:13.5px;" onclick="openGroupMembersModal()">
           👥 Xem tên thành viên
+        </button>
+        <button class="btn-sm" id="menuDiaryBtn" style="padding:10px 12px; text-align:left; font-size:13.5px;" onclick="openDiaryFromMenu()">
+          📖 Nhật ký
+        </button>
+        <button class="btn-sm" id="menuNicknameBtn" style="padding:10px 12px; text-align:left; font-size:13.5px;" onclick="openNicknameFromMenu()">
+          🏷️ Đặt biệt danh
         </button>
         <button class="btn-sm" style="padding:10px 12px; text-align:left; font-size:13.5px; border-color:#cbd5e1;" id="menuToggleBlockChatBtn" onclick="toggleBlockCurrentChat()">
           🛑 Chặn trò chuyện
@@ -668,8 +675,11 @@
         <button class="btn-sm danger" style="padding:10px 12px; text-align:left; font-size:13.5px;" onclick="clearCurrentChatHistory()">
           🧹 Xóa lịch sử trò chuyện
         </button>
-        <button class="btn-sm danger" style="padding:10px 12px; text-align:left; font-size:13.5px;" onclick="leaveCurrentGroup()">
+        <button class="btn-sm danger" id="menuLeaveGroupBtn" style="padding:10px 12px; text-align:left; font-size:13.5px;" onclick="leaveCurrentGroup()">
           🚪 Thoát nhóm
+        </button>
+        <button class="btn-sm danger" id="menuUnfriendBtn" style="display:none; padding:10px 12px; text-align:left; font-size:13.5px;" onclick="unfriendFromMenu()">
+          ✖ Hủy kết bạn
         </button>
         <button class="btn-sm" style="padding:10px 12px; text-align:left; font-size:13.5px; border-color:#f59e0b; background:#fffbeb; color:#b45309;" onclick="reportGroupToBhr401()">
           🚨 Báo cáo
@@ -1072,7 +1082,27 @@
     // 1. ĐĂNG NHẬP & ĐĂNG KÝ
 
     // ==================== XÁC THỰC GOOGLE CHO ĐĂNG KÝ & ĐĂNG NHẬP ====================
+    const GOOGLE_OAUTH_CLIENT_ID = '637520641410-di4c2812750eg19v1cb58q2al9pua2sa.apps.googleusercontent.com';
     let verifiedGoogleAccount = null;
+    let pendingGoogleAuthPurpose = null; // 'login' | 'register'
+
+    function decodeJwtPayload(token) {
+      try {
+        const parts = String(token || '').split('.');
+        if (parts.length < 2) return null;
+        let base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) base64 += '=';
+        const jsonStr = decodeURIComponent(
+          atob(base64)
+            .split('')
+            .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+            .join('')
+        );
+        return JSON.parse(jsonStr);
+      } catch (e) {
+        return null;
+      }
+    }
 
     function resetGoogleRegVerification() {
       verifiedGoogleAccount = null;
@@ -1081,69 +1111,155 @@
       const btnText = document.getElementById('ggRegBtnText');
       if (box) {
         box.classList.remove('ok');
-        box.textContent = '🔒 Bắt buộc đăng nhập Google trước khi lưu tài khoản mới. Không xác thực Google sẽ không lưu.';
+        box.textContent = '🔒 Bắt buộc chọn tài khoản Google trước khi lưu tài khoản mới. Không xác thực Google sẽ không lưu.';
       }
       if (btn) btn.classList.remove('verified');
       if (btnText) btnText.textContent = 'Đăng nhập Google để mở khóa tạo tài khoản';
     }
 
-    function promptGoogleAccountInfo(purposeText = 'xác thực Google') {
-      const rawEmail = prompt(`Nhập địa chỉ Gmail / tài khoản Google để ${purposeText} (ví dụ: tenban@gmail.com):`);
-      if (rawEmail === null) return null;
-      const cleanEmail = rawEmail.trim().toLowerCase();
-      if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
-        alert('Vui lòng nhập địa chỉ Gmail / tài khoản Google hợp lệ!');
-        return null;
+    let gsiInitialized = false;
+    function ensureGoogleIdentityInitialized() {
+      if (!window.google || !window.google.accounts || !window.google.accounts.id) return false;
+      if (!gsiInitialized) {
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_OAUTH_CLIENT_ID,
+          callback: handleGoogleCredentialResponse,
+          auto_select: false,
+          cancel_on_tap_outside: true
+        });
+        gsiInitialized = true;
       }
-      const suggestedName = cleanEmail.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '') || 'GoogleUser';
-      return {
-        email: cleanEmail,
+      return true;
+    }
+
+    function launchGoogleAccountPicker(purpose) {
+      const err = document.getElementById('authError');
+      if (err) err.textContent = '';
+      pendingGoogleAuthPurpose = purpose;
+
+      if (!ensureGoogleIdentityInitialized()) {
+        if (err) {
+          err.textContent = 'Đang tải cửa sổ đăng nhập Google... hãy thử bấm lại sau 1 giây.';
+        }
+        return;
+      }
+
+      let tempHost = document.getElementById('ncszGsiPromptHost');
+      if (!tempHost) {
+        tempHost = document.createElement('div');
+        tempHost.id = 'ncszGsiPromptHost';
+        tempHost.style.position = 'fixed';
+        tempHost.style.left = '-9999px';
+        tempHost.style.top = '-9999px';
+        document.body.appendChild(tempHost);
+      }
+      tempHost.innerHTML = '';
+
+      try {
+        window.google.accounts.id.renderButton(tempHost, {
+          type: 'standard',
+          theme: 'outline',
+          size: 'large',
+          text: 'signin_with',
+          width: 300
+        });
+        const innerBtn = tempHost.querySelector('div[role="button"], button');
+        if (innerBtn) {
+          innerBtn.click();
+          return;
+        }
+      } catch (e) {}
+
+      try {
+        window.google.accounts.id.prompt((notification) => {
+          if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+            if (err) {
+              err.textContent = 'Không mở được hộp thoại Google. Hãy kiểm tra Authorized JavaScript origins hoặc tắt chặn popup.';
+            }
+          }
+        });
+      } catch (e) {
+        if (err) err.textContent = 'Lỗi khởi tạo Google OAuth: ' + e.message;
+      }
+    }
+
+    async function handleGoogleCredentialResponse(response) {
+      const err = document.getElementById('authError');
+      const purpose = pendingGoogleAuthPurpose || 'login';
+      pendingGoogleAuthPurpose = null;
+
+      const payload = response && response.credential ? decodeJwtPayload(response.credential) : null;
+      const email = payload && payload.email ? String(payload.email).trim().toLowerCase() : '';
+      if (!email || !email.includes('@')) {
+        if (err) err.textContent = 'Không đọc được email từ tài khoản Google đã chọn!';
+        if (purpose === 'register') resetGoogleRegVerification();
+        return;
+      }
+
+      const suggestedName = (payload.name || email.split('@')[0] || 'GoogleUser')
+        .replace(/[^a-zA-Z0-9_À-ỹ ]/g, '')
+        .trim()
+        .replace(/\s+/g, '_') || 'GoogleUser';
+
+      const gg = {
+        email,
+        fullName: payload.name || suggestedName,
+        picture: payload.picture || '',
         suggestedName,
         verifiedAt: Date.now()
       };
-    }
 
-    function handleGoogleVerifyForRegister() {
-      const err = document.getElementById('authError');
-      if (err) err.textContent = '';
-      const gg = promptGoogleAccountInfo('tạo và lưu tài khoản NCSZ');
-      if (!gg) {
-        resetGoogleRegVerification();
+      if (purpose === 'register') {
+        verifiedGoogleAccount = gg;
+        const box = document.getElementById('ggRegStatusBox');
+        const btn = document.getElementById('btnGoogleVerifyForReg');
+        const btnText = document.getElementById('ggRegBtnText');
+        if (box) {
+          box.classList.add('ok');
+          box.textContent = `✅ Đã xác thực Google: ${gg.email}. Bây giờ bạn có thể lưu tài khoản.`;
+        }
+        if (btn) btn.classList.add('verified');
+        if (btnText) btnText.textContent = `Đã xác thực Google (${gg.email})`;
+
+        const regNameInput = document.getElementById('regName');
+        if (regNameInput && !regNameInput.value.trim()) {
+          regNameInput.value = gg.suggestedName;
+        }
         return;
       }
-      verifiedGoogleAccount = gg;
-      const box = document.getElementById('ggRegStatusBox');
-      const btn = document.getElementById('btnGoogleVerifyForReg');
-      const btnText = document.getElementById('ggRegBtnText');
-      if (box) {
-        box.classList.add('ok');
-        box.textContent = `✅ Đã đăng nhập Google: ${gg.email}. Bây giờ bạn có thể lưu tài khoản.`;
-      }
-      if (btn) btn.classList.add('verified');
-      if (btnText) btnText.textContent = `Đã xác thực Google (${gg.email})`;
-
-      const regNameInput = document.getElementById('regName');
-      if (regNameInput && !regNameInput.value.trim()) {
-        regNameInput.value = gg.suggestedName;
-      }
-    }
-
-    async function handleGoogleLogin() {
-      const err = document.getElementById('authError');
-      if (err) err.textContent = '';
-      const gg = promptGoogleAccountInfo('đăng nhập bằng tài khoản Google');
-      if (!gg) return;
 
       await syncUsersFromFirebase();
-      const matched = getUsers().find(u => (u.googleEmail && u.googleEmail.toLowerCase() === gg.email) || u.name.toLowerCase() === gg.suggestedName.toLowerCase());
+      const matched = getUsers().find(
+        u => (u.googleEmail && String(u.googleEmail).toLowerCase() === gg.email) ||
+             (u.name && u.name.toLowerCase() === gg.suggestedName.toLowerCase())
+      );
+
       if (matched) {
-        enterApp({ name: matched.name, role: 0, birth: matched.birth || '2012', gender: matched.gender || 'Khác', googleEmail: gg.email }, true);
+        if (gg.picture && !getUserAvatar(matched.name)) {
+          ncszJsonDb.avatarsByUser[matched.name] = gg.picture;
+          saveJsonDb(ncszJsonDb);
+        }
+        enterApp({
+          name: matched.name,
+          role: 0,
+          birth: matched.birth || '2012',
+          gender: matched.gender || 'Khác',
+          googleEmail: gg.email
+        }, true);
         return;
       }
 
       if (err) {
         err.textContent = `Tài khoản Google (${gg.email}) chưa liên kết tài khoản nào. Hãy bấm "Tạo tài khoản mới" để lưu.`;
       }
+    }
+
+    function handleGoogleVerifyForRegister() {
+      launchGoogleAccountPicker('register');
+    }
+
+    function handleGoogleLogin() {
+      launchGoogleAccountPicker('login');
     }
 
     function toggleAuthMode(isRegister) {
@@ -2062,15 +2178,11 @@
       refreshActiveChatHeader();
 
       const actions = document.getElementById('chatHeaderActions');
-      const isFriendNow = getMyFriends(currentUser?.name).includes(friendName);
       actions.innerHTML = `
         <button class="btn-sm" onclick="startNcszCall('audio')">📞 Gọi thoại</button>
         <button class="btn-sm" onclick="startNcszCall('video')">📹 Gọi video</button>
         <button class="btn-sm" onclick="toggleChatSearchBar()">🔍 Tìm từ khóa</button>
         <button class="btn-sm" title="Menu trò chuyện" onclick="openGroupMenuModal('${escapeHtml(dmId)}')">≣</button>
-        <button class="btn-sm" onclick="setNicknameForUser('${escapeHtml(friendName)}')">🏷️ Đặt biệt danh</button>
-        <button class="btn-sm" onclick="openUserDiary('${escapeHtml(friendName)}')">📖 Nhật ký</button>
-        ${isFriendNow ? `<button class="btn-sm danger" onclick="unfriendUser('${escapeHtml(friendName)}')">✖ Hủy kết bạn</button>` : ''}
       `;
 
       syncChatComposerLockState();
@@ -2475,23 +2587,76 @@
       btn.textContent = blocked ? '✅ Bỏ chặn trò chuyện' : '🛑 Chặn trò chuyện';
     }
 
+    function resolveInspectedTargetUser() {
+      const grp = getGroups().find(g => g.id === inspectedGroupId);
+      if (grp) {
+        return grp.owner || currentUser?.name || '';
+      }
+      if (activeChat && activeChat.type === 'dm') {
+        return activeChat.realName || activeChat.title || '';
+      }
+      if (typeof inspectedGroupId === 'string' && inspectedGroupId.startsWith('dm_')) {
+        const parts = inspectedGroupId.slice(3).split('_');
+        const other = parts.find(p => p && p !== currentUser?.name);
+        return other || parts[0] || '';
+      }
+      return currentUser?.name || '';
+    }
+
     function openGroupMenuModal(groupId) {
       const targetId = groupId || (activeChat ? activeChat.id : null);
       if (!targetId) return;
       inspectedGroupId = targetId;
 
       const grp = getGroups().find(g => g.id === targetId);
+      const membersBtn = document.getElementById('menuGroupMembersBtn');
+      const leaveBtn = document.getElementById('menuLeaveGroupBtn');
+      const unfriendBtn = document.getElementById('menuUnfriendBtn');
+      const nickBtn = document.getElementById('menuNicknameBtn');
+
       if (grp) {
         document.getElementById('groupMenuTargetName').textContent = `Nhóm: ${getDisplayGroupName(grp)} (Chủ nhóm: ${getChatDisplayName(grp.owner)})`;
-      } else if (activeChat && activeChat.id === targetId) {
-        const shownPeer = getChatDisplayName(activeChat.realName || activeChat.title);
-        document.getElementById('groupMenuTargetName').textContent = `Trò chuyện riêng: ${shownPeer}`;
+        if (membersBtn) membersBtn.style.display = 'block';
+        if (leaveBtn) leaveBtn.style.display = 'block';
+        if (unfriendBtn) unfriendBtn.style.display = 'none';
+        if (nickBtn) nickBtn.style.display = grp.owner && grp.owner !== currentUser?.name ? 'block' : 'none';
       } else {
-        document.getElementById('groupMenuTargetName').textContent = `Cuộc trò chuyện: ${targetId}`;
+        const peerName = resolveInspectedTargetUser();
+        const shownPeer = getChatDisplayName(peerName);
+        document.getElementById('groupMenuTargetName').textContent = `Trò chuyện riêng: ${shownPeer}`;
+        if (membersBtn) membersBtn.style.display = 'none';
+        if (leaveBtn) leaveBtn.style.display = 'none';
+        if (nickBtn) nickBtn.style.display = peerName && peerName !== currentUser?.name ? 'block' : 'none';
+        const isFriendNow = Boolean(peerName && peerName !== currentUser?.name && getMyFriends(currentUser?.name).includes(peerName));
+        if (unfriendBtn) unfriendBtn.style.display = isFriendNow ? 'block' : 'none';
       }
 
       refreshMenuBlockButtonLabel(targetId);
       document.getElementById('groupMenuModal').style.display = 'flex';
+    }
+
+    function openDiaryFromMenu() {
+      const targetUser = resolveInspectedTargetUser();
+      closeModal('groupMenuModal');
+      if (targetUser) {
+        openUserDiary(targetUser);
+      }
+    }
+
+    function openNicknameFromMenu() {
+      const targetUser = resolveInspectedTargetUser();
+      closeModal('groupMenuModal');
+      if (targetUser && targetUser !== currentUser?.name) {
+        setNicknameForUser(targetUser);
+      }
+    }
+
+    async function unfriendFromMenu() {
+      const targetUser = resolveInspectedTargetUser();
+      closeModal('groupMenuModal');
+      if (targetUser && targetUser !== currentUser?.name) {
+        await unfriendUser(targetUser);
+      }
     }
 
     function toggleBlockCurrentChat() {
