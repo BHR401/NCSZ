@@ -1,0 +1,3323 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NCSZ — Network Chat Simple Zone</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230068FF'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='22'%3ENCSZ%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --primary: #0068ff;
+      --primary-hover: #0052cc;
+      --primary-light: #e5efff;
+      --bg-main: #ffffff;
+      --bg-sidebar: #f4f6f8;
+      --bg-chat: #eef0f1;
+      --border: #dcdfe4;
+      --text-main: #081c36;
+      --text-sub: #65768c;
+      --bubble-me: #e5efff;
+      --bubble-other: #ffffff;
+      --danger: #e11d48;
+      --online: #16a34a;
+      --heart: #e11d48;
+    }
+
+    body.dark {
+      --bg-main: #18191a;
+      --bg-sidebar: #202124;
+      --bg-chat: #121212;
+      --border: #33363a;
+      --text-main: #e4e6eb;
+      --text-sub: #9aa0a6;
+      --bubble-me: #0047b3;
+      --bubble-other: #242526;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { height: 100vh; background: var(--bg-chat); color: var(--text-main); overflow: hidden; }
+
+    /* ================= AUTH SCREEN ================= */
+    #authScreen {
+      height: 100vh; width: 100vw;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #0068ff 0%, #003c99 100%);
+      padding: 16px;
+    }
+    .auth-card {
+      background: #ffffff; color: #081c36;
+      width: 100%; max-width: 390px;
+      border-radius: 16px; padding: 28px 24px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+    }
+    .auth-logo { text-align: center; margin-bottom: 20px; }
+    .auth-logo span {
+      display: inline-block; background: #0068ff; color: #fff;
+      font-family: monospace; font-weight: 900; font-size: 24px;
+      padding: 8px 18px; border-radius: 12px; letter-spacing: 1px;
+    }
+    .auth-logo p { font-size: 13px; color: #65768c; margin-top: 8px; }
+    .auth-group { margin-bottom: 13px; }
+    .auth-group label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: #334155; }
+    .auth-group input, .auth-group select, .auth-group textarea {
+      width: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1;
+      border-radius: 9px; font-size: 14px; outline: none; background: #f8fafc; color: #081c36;
+    }
+    .auth-group input:focus, .auth-group select:focus, .auth-group textarea:focus { border-color: #0068ff; background: #fff; }
+    .btn-primary {
+      width: 100%; padding: 11px; background: #0068ff; color: #fff;
+      border: none; border-radius: 9px; font-weight: 700; font-size: 14px;
+      cursor: pointer; margin-top: 6px; transition: 0.15s;
+    }
+    .btn-primary:hover { background: #0052cc; }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+
+    .btn-google {
+      width: 100%; padding: 10px 12px; background: #ffffff; color: #081c36;
+      border: 1.5px solid #cbd5e1; border-radius: 9px; font-weight: 700;
+      font-size: 13px; cursor: pointer; margin-top: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: 0.15s;
+    }
+    .btn-google:hover { border-color: #0068ff; background: #f8fafc; }
+    .btn-google.verified { border-color: #16a34a; background: #f0fdf4; color: #15803d; }
+    .gg-verify-box {
+      font-size: 12px; padding: 8px 10px; border-radius: 8px;
+      background: #f1f5f9; color: #334155; margin-bottom: 10px;
+      border: 1px dashed #94a3b8;
+    }
+    .gg-verify-box.ok { background: #dcfce7; color: #166534; border-color: #22c55e; border-style: solid; }
+
+
+    .human-gate-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(8, 28, 54, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .human-gate-overlay.active {
+      display: flex;
+    }
+    .human-gate-card {
+      width: 100%;
+      max-width: 380px;
+      background: #ffffff;
+      color: #081c36;
+      border-radius: 16px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      border: 2px solid #0068ff;
+    }
+    .human-gate-card h3 {
+      font-size: 18px;
+      margin-bottom: 8px;
+      color: #0068ff;
+    }
+    .human-gate-card p {
+      font-size: 13px;
+      color: #475569;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+    .btn-human-gate {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 11px;
+      border: none;
+      background: #0068ff;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn-human-gate:hover {
+      background: #0052cc;
+    }
+    .btn-human-gate:active {
+      transform: scale(0.98);
+    }
+
+    .btn-switch {
+      width: 100%; padding: 9px; background: transparent; color: #0068ff;
+      border: 1.5px solid #0068ff; border-radius: 9px; font-weight: 600;
+      font-size: 13px; cursor: pointer; margin-top: 10px;
+    }
+    .btn-switch:hover { background: #e5efff; }
+    .auth-error {
+      color: #e11d48; font-size: 12px; font-weight: 600;
+      margin-top: 8px; text-align: center; min-height: 18px;
+    }
+
+    /* ================= MAIN APP ================= */
+    #appScreen { display: none; height: 100vh; width: 100vw; }
+
+    .nav-rail {
+      width: 64px; background: #0068ff;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: space-between; padding: 14px 0; flex-shrink: 0;
+    }
+    .nav-col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .my-avatar {
+      width: 42px; height: 42px; border-radius: 50%;
+      background: #fff; color: #0068ff; font-family: monospace;
+      font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center;
+      border: 2px solid #93c5fd; position: relative; cursor: pointer; overflow: visible;
+    }
+    .my-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+    .online-dot {
+      width: 10px; height: 10px; background: #22c55e; border: 2px solid #0068ff;
+      border-radius: 50%; position: absolute; bottom: -1px; right: -1px; z-index: 2;
+    }
+    .rail-btn {
+      width: 42px; height: 42px; border-radius: 10px; border: none;
+      background: transparent; color: rgba(255,255,255,0.85); font-size: 19px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .rail-btn:hover, .rail-btn.active { background: rgba(255,255,255,0.22); color: #fff; }
+
+    .sidebar {
+      width: 325px; background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .sidebar-top {
+      padding: 12px 14px; background: var(--bg-main); border-bottom: 1px solid var(--border);
+    }
+    .user-banner {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 6px;
+    }
+    .brand-tag { font-family: monospace; font-weight: 900; font-size: 17px; color: var(--primary); }
+    .role-pill {
+      font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 6px;
+      background: var(--primary-light); color: var(--primary); font-family: monospace;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px;
+    }
+    .search-input {
+      width: 100%; padding: 8px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--bg-sidebar);
+      color: var(--text-main); font-size: 13px; outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+
+    .sidebar-scroll { flex: 1; overflow-y: auto; padding: 10px 0; }
+    .section-header {
+      padding: 6px 14px; font-size: 11px; font-weight: 800;
+      text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-sub);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .mini-add-btn {
+      background: var(--primary); color: #fff; border: none; border-radius: 5px;
+      padding: 2px 7px; font-size: 11px; cursor: pointer; font-weight: 600;
+    }
+
+    .list-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 14px; cursor: pointer; transition: 0.12s;
+    }
+    .list-item:hover { background: rgba(0, 104, 255, 0.07); }
+    .list-item.active { background: var(--primary-light); }
+    body.dark .list-item.active { background: rgba(0, 104, 255, 0.25); }
+
+    .item-avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: var(--primary); color: #fff; font-family: monospace;
+      font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; overflow: hidden; cursor: pointer;
+    }
+    .item-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .item-avatar.study { background: #0284c7; }
+    .item-avatar.friend { background: #16a34a; }
+    .item-body { flex: 1; min-width: 0; }
+    .item-title {
+      font-size: 13.5px; font-weight: 600; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .item-sub {
+      font-size: 11.5px; color: var(--text-sub); white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis;
+    }
+    .presence-active { color: var(--online); font-weight: 600; }
+
+    .empty-box {
+      margin: 6px 14px 12px; padding: 14px 10px;
+      border: 1.5px dashed var(--border); border-radius: 10px;
+      text-align: center; font-size: 12px; color: var(--text-sub);
+    }
+
+    .admin-dock {
+      padding: 10px 12px; background: var(--bg-main);
+      border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px;
+    }
+    .admin-btn {
+      width: 100%; padding: 7px 10px; border-radius: 7px; border: none;
+      font-size: 12px; font-weight: 700; cursor: pointer; text-align: left;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .btn-r2 { background: #e0f2fe; color: #0369a1; }
+    .btn-r3 { background: #ffe4e6; color: #be123c; }
+    .btn-r4 { background: #fef3c7; color: #b45309; }
+    .btn-r5 { background: #f3e8ff; color: #7e22ce; }
+
+    /* Chat Area */
+    .chat-panel { flex: 1; display: flex; flex-direction: column; background: var(--bg-chat); min-width: 0; position: relative; }
+    .chat-top {
+      height: 60px; background: var(--bg-main); border-bottom: 1px solid var(--border);
+      padding: 0 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .chat-top-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .chat-top-title { font-weight: 700; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-top-sub { font-size: 11.5px; color: var(--text-sub); display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-top-actions { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+    .btn-sm {
+      padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--bg-main); color: var(--text-main); font-size: 12px; cursor: pointer; font-weight: 600;
+    }
+    .btn-sm:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-sm.danger { border-color: #fecdd3; background: #fff1f2; color: #e11d48; }
+
+
+    .call-panel {
+      display: none;
+      margin: 10px 14px 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-main);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      z-index: 20;
+    }
+    .call-panel.active { display: block; }
+    .call-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 10px; font-size: 13px; font-weight: 700;
+    }
+    .call-videos {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px; margin-bottom: 10px;
+    }
+    .call-videos.audio-only { display: none; }
+    .call-video-box {
+      position: relative; background: #0b1120; border-radius: 10px;
+      overflow: hidden; min-height: 150px; display: flex; align-items: center; justify-content: center;
+    }
+    .call-video-box video { width: 100%; max-height: 240px; object-fit: cover; display: block; background: #0b1120; }
+    .call-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .msg-feed {
+      flex: 1; padding: 16px 20px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .msg-item { display: flex; flex-direction: column; max-width: 74%; }
+    .msg-item.me { align-self: flex-end; align-items: flex-end; }
+    .msg-item.other { align-self: flex-start; align-items: flex-start; }
+    .msg-author { font-size: 11px; font-weight: 700; color: var(--text-sub); margin-bottom: 3px; }
+    .msg-bubble {
+      padding: 9px 13px; border-radius: 12px; background: var(--bubble-other);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06); font-size: 14px; line-height: 1.45; word-break: break-word;
+      position: relative;
+    }
+    .msg-item.me .msg-bubble { background: var(--bubble-me); border-bottom-right-radius: 3px; }
+    .msg-item.other .msg-bubble { border-bottom-left-radius: 3px; }
+    .msg-footer-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-top: 5px; font-size: 10.5px; color: var(--text-sub);
+    }
+    .msg-heart-btn {
+      border: 1px solid var(--border); background: rgba(255,255,255,0.75);
+      color: var(--text-sub); border-radius: 999px; padding: 2px 7px;
+      font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+      transition: 0.15s;
+    }
+    body.dark .msg-heart-btn { background: rgba(255,255,255,0.08); }
+    .msg-heart-btn:hover { border-color: var(--heart); color: var(--heart); transform: scale(1.05); }
+    .msg-heart-btn.liked { border-color: var(--heart); background: #ffe4e6; color: var(--heart); font-weight: 700; }
+
+    .typing-corner {
+      padding: 4px 16px;
+      font-size: 12px;
+      font-style: italic;
+      color: var(--primary);
+      background: var(--bg-main);
+      border-top: 1px solid var(--border);
+      min-height: 24px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .msg-img {
+      max-width: 260px; max-height: 220px; border-radius: 8px;
+      margin-top: 4px; display: block; cursor: pointer;
+    }
+    .file-card {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 11px; border-radius: 8px;
+      background: rgba(0, 104, 255, 0.08); border: 1px solid rgba(0, 104, 255, 0.25);
+      text-decoration: none; color: var(--text-main); margin-top: 4px;
+    }
+    .file-card:hover { background: rgba(0, 104, 255, 0.15); }
+    .file-icon { font-size: 20px; }
+    .file-meta { display: flex; flex-direction: column; min-width: 0; }
+    .file-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+    .file-size { font-size: 11px; color: var(--text-sub); }
+
+    .chat-composer {
+      background: var(--bg-main);
+      padding: 8px 14px 12px; display: flex; gap: 8px; align-items: center;
+    }
+    .btn-attach {
+      padding: 9px 12px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--bg-sidebar); color: var(--text-main);
+      font-size: 15px; cursor: pointer; font-weight: 600; flex-shrink: 0;
+    }
+    .btn-attach:hover { border-color: var(--primary); color: var(--primary); }
+    .chat-composer input[type="text"] {
+      flex: 1; padding: 10px 14px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--bg-sidebar);
+      color: var(--text-main); font-size: 14px; outline: none;
+    }
+    .chat-composer input[type="text"]:focus { border-color: var(--primary); background: var(--bg-main); }
+    .btn-send {
+      padding: 10px 18px; background: var(--primary); color: #fff;
+      border: none; border-radius: 9px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* Modals & Diary */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+      display: none; align-items: center; justify-content: center; z-index: 999; padding: 16px;
+    }
+    .modal-card {
+      background: var(--bg-main); color: var(--text-main);
+      width: 100%; max-width: 540px; max-height: 88vh; overflow-y: auto;
+      border-radius: 14px; padding: 20px;
+      border: 1px solid var(--border); box-shadow: 0 12px 32px rgba(0,0,0,0.3);
+    }
+    .modal-card h3 { font-family: monospace; color: var(--primary); margin-bottom: 12px; }
+    .code-editor {
+      width: 100%; height: 260px; font-family: Consolas, monospace; font-size: 12.5px;
+      background: #1e1e1e; color: #d4d4d4; padding: 12px; border-radius: 8px;
+      border: 1px solid #333; resize: vertical; outline: none;
+    }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+    .diary-hero {
+      display: flex; align-items: center; gap: 14px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .diary-avatar-lg {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: var(--primary); color: #fff; font-family: monospace;
+      font-weight: 900; font-size: 20px; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; flex-shrink: 0; border: 2px solid var(--primary);
+    }
+    .diary-avatar-lg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .diary-post {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+      margin-bottom: 12px; background: var(--bg-sidebar);
+    }
+    .diary-post-img {
+      width: 100%; max-height: 280px; object-fit: cover; border-radius: 9px; margin: 8px 0; display: block;
+    }
+    .diary-actions-row {
+      display: flex; align-items: center; gap: 10px; margin-top: 6px;
+    }
+    .diary-comment-list {
+      margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .diary-comment-item {
+      font-size: 12.5px; background: var(--bg-main); padding: 6px 10px; border-radius: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .sidebar { width: 250px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LỚP KIỂM TRA NHẤP NÚT NGƯỜI DÙNG THẬT (CHẶN BOT TỰ ĐỘNG) -->
+  <div class="human-gate-overlay active" id="humanGateOverlay" aria-modal="true" role="dialog">
+    <div class="human-gate-card">
+      <h3>Xác nhận người dùng</h3>
+      <p>Nhấp trực tiếp vào nút bên dưới để tiếp tục. Bot không bấm được nút này sẽ dừng lại ngay tại đây.</p>
+      <button type="button" class="btn-human-gate" id="btnHumanConfirm" onclick="passHumanGate(event)">Tôi là người — Tiếp tục</button>
+    </div>
+  </div>
+
+  <!-- ================= 1. CỔNG ĐĂNG NHẬP / TẠO TÀI KHOẢN ================= -->
+  <div id="authScreen">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <span>NCSZ</span>
+        <p id="authSubtitle">Đăng nhập vào hệ thống nhắn tin</p>
+      </div>
+
+      <!-- Form Đăng Nhập -->
+      <div id="loginForm">
+        <div class="auth-group">
+          <label>Tên tài khoản</label>
+          <input type="text" id="loginName" placeholder="Nhập tên..." onkeydown="if(event.key==='Enter') handleLogin()" />
+        </div>
+        <div class="auth-group">
+          <label>Mật khẩu</label>
+          <input type="password" id="loginPass" placeholder="Nhập mật khẩu..." onkeydown="if(event.key==='Enter') handleLogin()" />
+        </div>
+        <button class="btn-primary" id="btnLoginSubmit" onclick="handleLogin()">Đăng nhập</button>
+        <button class="btn-google" id="btnGoogleLogin" onclick="handleGoogleLogin()">
+          <span>G</span><span>Đăng nhập bằng tài khoản Google</span>
+        </button>
+        <button class="btn-switch" onclick="toggleAuthMode(true)">Tạo tài khoản mới (Cần Google)</button>
+      </div>
+
+      <!-- Form Tạo Tài Khoản Mới -->
+      <div id="registerForm" style="display: none;">
+        <div class="gg-verify-box" id="ggRegStatusBox">
+          🔒 Bắt buộc đăng nhập Google trước khi lưu tài khoản mới. Không xác thực Google sẽ không lưu.
+        </div>
+        <button class="btn-google" id="btnGoogleVerifyForReg" onclick="handleGoogleVerifyForRegister()">
+          <span>G</span><span id="ggRegBtnText">Đăng nhập Google để mở khóa tạo tài khoản</span>
+        </button>
+        <div class="auth-group" style="margin-top:10px;">
+          <label>Tên</label>
+          <input type="text" id="regName" placeholder="Nhập tên của bạn..." />
+        </div>
+        <div class="auth-group">
+          <label>Năm sinh</label>
+          <input type="number" id="regBirth" placeholder="Ví dụ: 2012" min="1950" max="2026" />
+        </div>
+        <div class="auth-group">
+          <label>Mật khẩu</label>
+          <input type="password" id="regPass" placeholder="Tạo mật khẩu..." />
+        </div>
+        <div class="auth-group">
+          <label>Giới tính</label>
+          <select id="regGender">
+            <option value="Nam">Nam</option>
+            <option value="Nữ">Nữ</option>
+            <option value="Khác">Khác</option>
+          </select>
+        </div>
+        <button class="btn-primary" id="btnRegSubmit" onclick="handleRegister()">Lưu &amp; Tạo tài khoản</button>
+        <button class="btn-switch" onclick="toggleAuthMode(false)">Quay lại đăng nhập</button>
+      </div>
+
+      <div class="auth-error" id="authError"></div>
+    </div>
+  </div>
+
+  <!-- ================= 2. GIAO DIỆN CHÍNH SAU KHI VÀO ================= -->
+  <div id="appScreen">
+    <input type="file" id="avatarPickerInput" accept="image/*" style="display:none;" onchange="handleAvatarFileChange(event)" />
+
+    <!-- Left Rail -->
+    <div class="nav-rail">
+      <div class="nav-col">
+        <div class="my-avatar" id="railAvatar" title="Bấm để xem Nhật ký của bạn" onclick="openUserDiary(currentUser?.name)">
+          U
+          <span class="online-dot"></span>
+        </div>
+        <button class="rail-btn" title="Đổi ảnh đại diện của tôi" onclick="triggerAvatarChange()">🖼️</button>
+        <button class="rail-btn active" title="Tin nhắn & Nhóm">💬</button>
+        <button class="rail-btn" title="Tạo nhóm mới" onclick="openCreateGroupModal()">➕</button>
+      </div>
+      <div class="nav-col">
+        <button class="rail-btn" title="Mở SkySound (https://bhr401.github.io/skysound/)" onclick="openSkySoundPortal()" style="font-family:monospace; font-weight:900; font-size:20px; font-style:italic;">S</button>
+        <button class="rail-btn" title="Mở Gemini (https://gemini.google.com/app?hl=vi)" onclick="openGeminiPortal()"><svg width="22" height="22" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M14 2C14 8.62742 19.3726 14 26 14C19.3726 14 14 19.3726 14 26C14 19.3726 8.62742 14 2 14C8.62742 14 14 8.62742 14 2Z" fill="url(#gemGradNcsz)"/><defs><linearGradient id="gemGradNcsz" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse"><stop stop-color="#93C5FD"/><stop offset="0.5" stop-color="#E0E7FF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient></defs></svg></button>
+        <button class="rail-btn" title="Mở Not AI (https://bhr401.github.io/Not-AI-2.0_ud/)" onclick="openNotAiPortal()" style="font-family:monospace; font-weight:900; font-size:20px; font-style:italic;">N</button>
+        <button class="rail-btn" title="Giao diện Sáng / Tối" onclick="toggleTheme()">🌓</button>
+        <button class="rail-btn" title="Đăng xuất" onclick="logout()">🚪</button>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="sidebar-top">
+        <div class="user-banner">
+          <span class="brand-tag">NCSZ</span>
+          <span class="role-pill" id="roleBadge">MEMBER</span>
+        </div>
+        <input type="text" class="search-input" id="globalSearch" placeholder="Tìm nhóm học tập, nhóm khác hoặc tên bạn..." oninput="renderSidebar()" />
+      </div>
+
+      <div class="sidebar-scroll">
+        <div class="section-header">
+          <span id="groupSectionLabel">⭐ Nhóm Nổi Bật (403) & Đã Vào</span>
+          <button class="mini-add-btn" onclick="openCreateGroupModal()">+ Nhóm</button>
+        </div>
+        <div id="groupListContainer"></div>
+
+        <div id="userSearchSection" style="display: none; margin-top: 8px;">
+          <div class="section-header">
+            <span>🔍 Người dùng tìm thấy</span>
+          </div>
+          <div id="userSearchResults"></div>
+        </div>
+
+        <div class="section-header" style="margin-top: 12px;">
+          <span id="friendSectionLabel">👤 Bạn bè (0)</span>
+        </div>
+        <div id="friendListContainer"></div>
+      </div>
+
+      <div class="admin-dock" id="adminDock" style="display: none;"></div>
+    </div>
+
+    <!-- Main Chat Panel -->
+    <div class="chat-panel">
+      <div class="chat-top">
+        <div class="chat-top-info">
+          <div class="item-avatar study" id="chatHeaderAvatar" title="Bấm để xem Nhật ký" onclick="handleHeaderAvatarClick()">403</div>
+          <div>
+            <div class="chat-top-title" id="chatHeaderTitle">Chọn một nhóm để bắt đầu</div>
+            <div class="chat-top-sub" id="chatHeaderSub">Hệ thống học tập & kết nối NCSZ</div>
+          </div>
+        </div>
+        <div class="chat-top-actions" id="chatHeaderActions"></div>
+      </div>
+
+      <div id="chatSearchBar" style="display:none; padding:7px 14px; background:var(--bg-main); border-bottom:1px solid var(--border); align-items:center; gap:8px; flex-wrap:wrap;">
+        <input type="text" id="chatKeywordInput" placeholder="Tìm từ khóa trong đoạn chat..." oninput="renderMessages()" style="flex:1; min-width:180px; padding:6px 10px; border-radius:7px; border:1px solid var(--border); background:var(--bg-sidebar); color:var(--text-main); font-size:12.5px;" />
+        <button class="btn-sm" onclick="clearChatSearch()">Xóa lọc</button>
+      </div>
+
+      <div class="call-panel" id="ncszCallPanel">
+        <div class="call-header">
+          <span id="ncszCallStatus">📞 Cuộc gọi</span>
+          <span id="ncszCallModeBadge" class="role-pill">AUDIO</span>
+        </div>
+        <div class="call-videos" id="ncszCallVideos">
+          <div class="call-video-box">
+            <video id="remoteCallVideo" autoplay playsinline></video>
+          </div>
+          <div class="call-video-box">
+            <video id="localCallVideo" autoplay playsinline muted></video>
+          </div>
+        </div>
+        <audio id="remoteCallAudio" autoplay playsinline></audio>
+        <div class="call-controls">
+          <button class="btn-sm" id="btnToggleCallMic" onclick="toggleCallMic()">🎙️ Tắt mic</button>
+          <button class="btn-sm" id="btnToggleCallCam" onclick="toggleCallCam()">📷 Tắt cam</button>
+          <button class="btn-sm danger" onclick="hangupNcszCall()">📴 Cúp máy</button>
+        </div>
+      </div>
+
+      <div class="msg-feed" id="msgFeed"></div>
+
+      <div class="typing-corner" id="typingIndicator"></div>
+
+      <div class="chat-composer">
+        <input type="file" id="filePicker" style="display: none;" onchange="handleFileSelect(event)" />
+        <button class="btn-attach" title="Chọn & gửi file bất kỳ (ảnh, code, tài liệu...)" onclick="document.getElementById('filePicker').click()">📎 File</button>
+        <input type="text" id="msgInput" placeholder="Nhập tin nhắn hoặc chọn file bên trái..." oninput="notifyTyping()" onkeydown="if(event.key==='Enter') sendMsg()" />
+        <button class="btn-send" onclick="sendMsg()">Gửi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+  <div class="modal-bg" id="createGroupModal">
+    <div class="modal-card">
+      <h3>// TẠO NHÓM MỚI</h3>
+      <div class="auth-group">
+        <label>Tên nhóm</label>
+        <input type="text" id="newGroupName" placeholder="Ví dụ: Ôn thi Toán 7 / Nhóm Chat Vui..." />
+      </div>
+      <div class="auth-group">
+        <label>Mô tả ngắn</label>
+        <input type="text" id="newGroupDesc" placeholder="Chủ đề của nhóm..." />
+      </div>
+      <div class="auth-group" id="featuredOptionWrap" style="display: none;">
+        <label>Trạng thái hiển thị (Quyền 403)</label>
+        <select id="newGroupFeatured">
+          <option value="true">⭐ Nhóm học tập nổi bật (403)</option>
+          <option value="false">Nhóm thường (Chỉ hiện khi tìm kiếm)</option>
+        </select>
+      </div>
+      <div class="auth-group">
+        <label>Mời bạn bè vào nhóm (tùy chọn)</label>
+        <div id="inviteFriendsChecklist" style="max-height:140px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; padding:8px; background:var(--bg-sidebar); display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-sm" onclick="closeModal('createGroupModal')">Hủy</button>
+        <button class="btn-sm" style="background:var(--primary);color:#fff;" onclick="confirmCreateGroup()">Tạo nhóm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Menu Nhóm (≣) -->
+  <div class="modal-bg" id="groupMenuModal">
+    <div class="modal-card" style="max-width: 420px;">
+      <h3>// TÙY CHỌN NHÓM</h3>
+      <div id="groupMenuTargetName" style="font-size:13px; color:var(--text-sub); margin-bottom:14px;"></div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <button class="btn-sm" style="padding:10px 12px; text-align:left; font-size:13.5px;" onclick="openGroupMembersModal()">
+          👥 Xem tên thành viên
+        </button>
+        <button class="btn-sm" style="padding:10px 12px; text-align:left; font-size:13.5px; border-color:#cbd5e1;" id="menuToggleBlockChatBtn" onclick="toggleBlockCurrentChat()">
+          🛑 Chặn trò chuyện
+        </button>
+        <button class="btn-sm danger" style="padding:10px 12px; text-align:left; font-size:13.5px;" onclick="clearCurrentChatHistory()">
+          🧹 Xóa lịch sử trò chuyện
+        </button>
+        <button class="btn-sm danger" style="padding:10px 12px; text-align:left; font-size:13.5px;" onclick="leaveCurrentGroup()">
+          🚪 Thoát nhóm
+        </button>
+        <button class="btn-sm" style="padding:10px 12px; text-align:left; font-size:13.5px; border-color:#f59e0b; background:#fffbeb; color:#b45309;" onclick="reportGroupToBhr401()">
+          🚨 Báo cáo
+        </button>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-sm" onclick="closeModal('groupMenuModal')">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Danh Sách Thành Viên Nhóm -->
+  <div class="modal-bg" id="groupMembersModal">
+    <div class="modal-card" style="max-width: 480px;">
+      <h3>// TOÀN BỘ THÀNH VIÊN NHÓM</h3>
+      <div id="groupMembersSubtitle" style="font-size:12.5px; color:var(--text-sub); margin-bottom:12px;"></div>
+      <div id="groupMembersList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      <div class="modal-footer">
+        <button class="btn-sm" onclick="closeModal('groupMembersModal')">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Báo Cáo Nhóm Cho BHR401 -->
+  <div class="modal-bg" id="groupReportModal">
+    <div class="modal-card" style="max-width: 460px;">
+      <h3>// BÁO CÁO NHÓM KHÔNG AN TOÀN -> BHR401</h3>
+      <p style="font-size:12.5px; color:var(--text-sub); margin-bottom:10px;">
+        Gửi báo cáo trực tiếp tới <b>BHR401</b> nếu nhóm có nội dung không an toàn hoặc vi phạm.
+      </p>
+      <div class="auth-group">
+        <label>Lý do báo cáo</label>
+        <textarea id="groupReportReason" rows="3" placeholder="Nhập lý do nhóm không an toàn..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-sm" onclick="closeModal('groupReportModal')">Hủy</button>
+        <button class="btn-sm danger" onclick="submitGroupReportToBhr401()">Gửi báo cáo cho BHR401</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Chặn Từ / Ký Tự Của Tôi -->
+  <div class="modal-bg" id="wordFilterModal">
+    <div class="modal-card" style="max-width: 500px;">
+      <h3>// DANH SÁCH CHẶN TỪ & KÝ TỰ</h3>
+      <p style="font-size:12.5px; color:var(--text-sub); margin-bottom:10px;">
+        Nhập danh sách từ hoặc ký tự bạn muốn chặn (cách nhau bằng dấu phẩy hoặc xuống dòng). Các từ AI ngoài danh sách sẽ tự động bị lọc bỏ.
+      </p>
+      <div class="auth-group">
+        <label>Danh sách chặn của bạn</label>
+        <textarea id="blockedWordsTextarea" rows="5" placeholder="cc, cặc, lồn, chatgpt, deepseek, grok..."></textarea>
+      </div>
+      <div style="font-size:11.5px; color:var(--text-sub);">
+        Mặc định có sẵn: <code>cc, cặc, lồn, chatgpt, deepseek, grok</code> (mọi AI khác ngoài danh sách này sẽ bị loại bỏ).
+      </div>
+      <div class="modal-footer">
+        <button class="btn-sm" onclick="resetDefaultBlockedList()">Dùng DS mẫu</button>
+        <button class="btn-sm" onclick="closeModal('wordFilterModal')">Hủy</button>
+        <button class="btn-sm" style="background:var(--primary);color:#fff;" onclick="saveCustomBlockedWords()">Lưu danh sách</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Nhật Ký Cá Nhân -->
+  <div class="modal-bg" id="diaryModal">
+    <div class="modal-card" style="max-width: 580px;">
+      <div class="diary-hero">
+        <div class="diary-avatar-lg" id="diaryAvatarBox">U</div>
+        <div style="flex:1; min-width:0;">
+          <h3 style="margin-bottom:3px;" id="diaryRealNameTitle">NHẬT KÝ</h3>
+          <div style="font-size:12px; color:var(--text-sub);" id="diarySubInfo">Tên thật trên nhật ký</div>
+        </div>
+        <div id="diaryFriendActionWrap"></div>
+        <button class="btn-sm" onclick="closeModal('diaryModal')">Đóng</button>
+      </div>
+
+      <!-- Chỉ chủ tài khoản mới được đăng ảnh đại diện mới vào nhật ký -->
+      <div id="diaryOwnerComposer" style="display:none; margin-bottom:14px; padding:12px; border:1px solid var(--border); border-radius:10px;">
+        <div style="font-size:12px; font-weight:700; color:var(--primary); margin-bottom:8px;">📸 Đăng hình đại diện lên nhật ký của bạn</div>
+        <input type="file" id="diaryPhotoInput" accept="image/*" style="font-size:12px; margin-bottom:8px; display:block; width:100%;" />
+        <div class="auth-group" style="margin-bottom:8px;">
+          <input type="text" id="diaryCaptionInput" placeholder="Viết chú thích cho hình đại diện này..." />
+        </div>
+        <button class="btn-sm" style="background:var(--primary);color:#fff;" onclick="publishDiaryAvatarPost()">Đăng lên nhật ký</button>
+      </div>
+
+      <div id="diaryPostsContainer"></div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="jsEditorModal">
+    <div class="modal-card" style="max-width: 680px;">
+      <h3>// BHR401 [@dm1n404] — LIVE JS EDITOR</h3>
+      <p style="font-size: 12px; color: var(--text-sub); margin-bottom: 8px;">
+        Chỉnh sửa hoặc viết thêm mã JavaScript bên dưới. Bấm <b>Lưu & Chạy JS</b> để áp dụng trực tiếp vào hệ thống NCSZ.
+      </p>
+      <textarea class="code-editor" id="liveJsEditor"></textarea>
+      <div class="modal-footer">
+        <button class="btn-sm danger" onclick="resetCustomJs()">Khôi phục JS gốc</button>
+        <button class="btn-sm" onclick="closeModal('jsEditorModal')">Đóng</button>
+        <button class="btn-sm" style="background:var(--primary);color:#fff;" onclick="applyLiveJs()">Lưu & Chạy JS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CORE JAVASCRIPT (JSON STORE + FIREBASE) ================= -->
+  <script id="ncszCoreScript">
+    const FB_URL = 'https://ncsz-eea03-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+    const DEFAULT_GROUPS = [
+      { id: 'grp_403_toan', name: '[403] Toán & Tư Duy Logic', desc: 'Nhóm học tập nổi bật • Giải toán & thuật toán', owner: 'BHR401', featured: true, category: 'study', createdAt: 1004 },
+      { id: 'grp_403_code', name: '[403] Lập Trình Web & Python', desc: 'Nhóm học tập nổi bật • HTML, JS, Python, GameMaker', owner: 'BHR401', featured: true, category: 'study', createdAt: 1003 },
+      { id: 'grp_403_ly', name: '[403] Vật Lý & Thiên Văn Học', desc: 'Nhóm học tập nổi bật • Hố đen, tương đối & vũ trụ', owner: 'BHR401', featured: true, category: 'study', createdAt: 1002 },
+      { id: 'grp_403_van', name: '[403] Ngữ Văn & Sáng Tạo', desc: 'Nhóm học tập nổi bật • Thảo luận bài học & viết lách', owner: 'BHR401', featured: true, category: 'study', createdAt: 1001 },
+      { id: 'grp_other_music', name: 'Chia Sẻ Nhạc Hay', desc: 'Nghe nhạc thư giãn', owner: 'LanAnh', featured: false, category: 'normal', createdAt: 902 },
+      { id: 'grp_other_chat', name: 'Tám Chuyện Lớp Học', desc: 'Phòng trò chuyện tự do', owner: 'TuanTu', featured: false, category: 'normal', createdAt: 901 }
+    ];
+
+    const DEFAULT_USERS = [
+      { name: 'MinhKhang', birth: '2012', pass: '123', gender: 'Nam' },
+      { name: 'LanAnh', birth: '2012', pass: '123', gender: 'Nữ' },
+      { name: 'TuanTu', birth: '2011', pass: '123', gender: 'Nam' }
+    ];
+
+    const INITIAL_JSON_DB = {
+      session: null,
+      users: [...DEFAULT_USERS],
+      groups: [...DEFAULT_GROUPS],
+      groupMembersById: {},
+      groupReportsById: {},
+      blockedWordsByUser: {},
+      friendsByUser: {},
+      joinedGroupsByUser: {},
+      lastChatByUser: {},
+      // Đổi tên nhóm & biệt danh bạn bè chỉ lưu theo từng người dùng (riêng tư 100%)
+      privateGroupNamesByUser: {},
+      nicknamesByUser: {},
+      // Ảnh đại diện toàn cục theo tài khoản (giữ nguyên kể cả khi đăng xuất)
+      avatarsByUser: {},
+      // Nhật ký ảnh đại diện + bình luận + thả tim theo từng người dùng
+      diariesByUser: {},
+      // Thả tim đoạn chat theo phòng & chỉ số tin nhắn
+      chatHeartsByRoom: {},
+      messagesByRoom: {},
+      presenceByUser: {}
+    };
+
+    const JSON_STORE_KEY = 'ncsz_json_db_v2';
+
+    function loadJsonDb() {
+      try {
+        const raw = localStorage.getItem(JSON_STORE_KEY);
+        if (!raw) {
+          localStorage.setItem(JSON_STORE_KEY, JSON.stringify(INITIAL_JSON_DB));
+          return structuredClone(INITIAL_JSON_DB);
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(INITIAL_JSON_DB),
+          ...(parsed && typeof parsed === 'object' ? parsed : {})
+        };
+      } catch (e) {
+        return structuredClone(INITIAL_JSON_DB);
+      }
+    }
+
+    function saveJsonDb(nextDb) {
+      localStorage.setItem(JSON_STORE_KEY, JSON.stringify(nextDb));
+      return nextDb;
+    }
+
+    let ncszJsonDb = loadJsonDb();
+    let currentUser = null;
+    let activeChat = null;
+    let currentDiaryOwner = null;
+    let syncTimer = null;
+    let presenceTimer = null;
+    let metaSyncTimer = null;
+    let typingStopTimer = null;
+
+    function getUsers() {
+      const baseList = Array.isArray(ncszJsonDb.users) ? ncszJsonDb.users : [...DEFAULT_USERS];
+      const hasBhr = baseList.some(u => u && String(u.name).toLowerCase() === 'bhr401');
+      if (!hasBhr) {
+        return [{ name: 'BHR401', birth: '401', gender: 'Admin', isSystemAdmin: true }, ...baseList];
+      }
+      return baseList;
+    }
+    function getGroups() { return ncszJsonDb.groups || [...DEFAULT_GROUPS]; }
+
+    // Tên hiển thị khi chat: ưu tiên biệt danh mà người dùng hiện tại đặt cho người đó
+    function getChatDisplayName(realName) {
+      if (!currentUser || !realName) return realName || '';
+      const map = ncszJsonDb.nicknamesByUser[currentUser.name] || {};
+      const baseName = (map[realName] && map[realName].trim()) ? map[realName].trim() : realName;
+      if (realName !== 'BHR401' && /bhr401|admin\s*40[1-5]/i.test(baseName)) {
+        return `${baseName} [Không phải Admin thật]`;
+      }
+      return baseName;
+    }
+
+    function getDisplayGroupName(groupObj) {
+      if (!groupObj) return '';
+      if (!currentUser) return groupObj.name;
+      const map = ncszJsonDb.privateGroupNamesByUser[currentUser.name] || {};
+      return (map[groupObj.id] && map[groupObj.id].trim()) ? map[groupObj.id].trim() : groupObj.name;
+    }
+
+    function getUserAvatar(userName) {
+      if (!userName) return '';
+      return ncszJsonDb.avatarsByUser[userName] || '';
+    }
+
+    function renderAvatarContent(targetEl, userName, fallbackText) {
+      const av = getUserAvatar(userName);
+      if (av) {
+        targetEl.innerHTML = `<img src="${av}" alt="${escapeHtml(userName)}" />`;
+      } else {
+        targetEl.textContent = fallbackText;
+      }
+    }
+
+    function getMyFriends(userName = currentUser?.name) {
+      if (!userName) return [];
+      return Array.isArray(ncszJsonDb.friendsByUser[userName]) ? ncszJsonDb.friendsByUser[userName] : [];
+    }
+
+    function getMyJoinedGroups(userName = currentUser?.name) {
+      if (!userName) return [];
+      return Array.isArray(ncszJsonDb.joinedGroupsByUser[userName]) ? ncszJsonDb.joinedGroupsByUser[userName] : [];
+    }
+
+    function pushPrivateUserPrefsToFirebase() {
+      if (!currentUser) return;
+      const uName = currentUser.name;
+      fetch(`${FB_URL}/ncsz_user_state/${encodeURIComponent(uName)}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          friends: getMyFriends(uName),
+          joinedGroups: getMyJoinedGroups(uName),
+          lastChat: ncszJsonDb.lastChatByUser[uName] || null,
+          privateGroupNames: ncszJsonDb.privateGroupNamesByUser[uName] || {},
+          nicknames: ncszJsonDb.nicknamesByUser[uName] || {}
+        })
+      }).catch(() => {});
+    }
+
+    function recordJoinedGroup(groupId) {
+      if (!currentUser || !groupId) return;
+      const uName = currentUser.name;
+      const joined = new Set(getMyJoinedGroups(uName));
+      joined.add(groupId);
+      ncszJsonDb.joinedGroupsByUser[uName] = Array.from(joined);
+      ncszJsonDb.lastChatByUser[uName] = { type: 'group', id: groupId };
+      saveJsonDb(ncszJsonDb);
+      pushPrivateUserPrefsToFirebase();
+    }
+
+    function recordFriendAndDm(targetName) {
+      if (!currentUser || !targetName) return;
+      const uName = currentUser.name;
+      const friends = new Set(getMyFriends(uName));
+      friends.add(targetName);
+      ncszJsonDb.friendsByUser[uName] = Array.from(friends);
+      const dmId = 'dm_' + [uName, targetName].sort().join('_');
+      ncszJsonDb.lastChatByUser[uName] = { type: 'dm', id: dmId, targetName };
+      saveJsonDb(ncszJsonDb);
+      pushPrivateUserPrefsToFirebase();
+    }
+
+    // ĐỒNG BỘ TÀI KHOẢN, NHÓM, AVATAR, NHẬT KÝ & TIM TỪ FIREBASE
+    async function syncUsersFromFirebase() {
+      try {
+        const res = await fetch(`${FB_URL}/ncsz_users.json`);
+        const data = await res.json();
+        const merged = [...DEFAULT_USERS];
+        if (data && typeof data === 'object') {
+          Object.values(data).forEach(u => {
+            if (u && u.name && !merged.some(m => m.name.toLowerCase() === u.name.toLowerCase())) {
+              merged.push(u);
+            }
+          });
+        }
+        ncszJsonDb.users = merged;
+        saveJsonDb(ncszJsonDb);
+      } catch (e) {}
+    }
+
+    async function syncAvatarsAndDiariesFromFirebase() {
+      try {
+        const [avRes, diRes] = await Promise.all([
+          fetch(`${FB_URL}/ncsz_avatars.json`),
+          fetch(`${FB_URL}/ncsz_diaries.json`)
+        ]);
+        const avData = await avRes.json();
+        const diData = await diRes.json();
+
+        if (avData && typeof avData === 'object') {
+          ncszJsonDb.avatarsByUser = { ...ncszJsonDb.avatarsByUser, ...avData };
+        }
+        if (diData && typeof diData === 'object') {
+          Object.entries(diData).forEach(([uKey, postsObj]) => {
+            const posts = postsObj && typeof postsObj === 'object'
+              ? Object.entries(postsObj).map(([pid, pval]) => ({ id: pid, ...(pval || {}) })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+              : [];
+            ncszJsonDb.diariesByUser[decodeURIComponent(uKey)] = posts;
+          });
+        }
+        saveJsonDb(ncszJsonDb);
+        if (currentUser) {
+          updateMyRailAvatar();
+          renderSidebar();
+          refreshActiveChatHeader();
+          if (currentDiaryOwner) renderDiaryModalContent(currentDiaryOwner);
+        }
+      } catch (e) {}
+    }
+
+    async function syncGroupsFromFirebase() {
+      try {
+        const res = await fetch(`${FB_URL}/ncsz_groups.json`);
+        const data = await res.json();
+        if (data === null) {
+          const initObj = {};
+          DEFAULT_GROUPS.forEach(g => { initObj[g.id] = g; });
+          await fetch(`${FB_URL}/ncsz_groups.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(initObj)
+          });
+          ncszJsonDb.groups = [...DEFAULT_GROUPS];
+        } else if (typeof data === 'object') {
+          const list = Object.values(data).filter(g => g && g.id && g.name && !/roblox/i.test(g.name));
+          list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          ncszJsonDb.groups = list;
+        }
+        saveJsonDb(ncszJsonDb);
+
+        if (activeChat && activeChat.type === 'group') {
+          const updatedGrp = ncszJsonDb.groups.find(g => g.id === activeChat.id);
+          if (!updatedGrp) {
+            activeChat = null;
+            document.getElementById('chatHeaderTitle').textContent = 'Nhóm đã bị xóa';
+            document.getElementById('chatHeaderSub').textContent = 'Chọn nhóm khác ở danh sách bên trái';
+            document.getElementById('chatHeaderActions').innerHTML = '';
+            document.getElementById('msgFeed').innerHTML = '';
+          } else {
+            activeChat.desc = updatedGrp.desc;
+            activeChat.owner = updatedGrp.owner;
+            activeChat.featured = updatedGrp.featured;
+            refreshActiveChatHeader();
+          }
+        }
+        if (currentUser) renderSidebar();
+      } catch (e) {}
+    }
+
+    async function syncUserStateFromFirebase() {
+      if (!currentUser) return;
+      try {
+        const res = await fetch(`${FB_URL}/ncsz_user_state/${encodeURIComponent(currentUser.name)}.json`);
+        const remote = await res.json();
+        if (remote && typeof remote === 'object') {
+          if (Array.isArray(remote.friends)) {
+            ncszJsonDb.friendsByUser[currentUser.name] = Array.from(new Set([...getMyFriends(currentUser.name), ...remote.friends]));
+          }
+          if (Array.isArray(remote.joinedGroups)) {
+            ncszJsonDb.joinedGroupsByUser[currentUser.name] = Array.from(new Set([...getMyJoinedGroups(currentUser.name), ...remote.joinedGroups]));
+          }
+          if (remote.privateGroupNames && typeof remote.privateGroupNames === 'object') {
+            ncszJsonDb.privateGroupNamesByUser[currentUser.name] = {
+              ...(ncszJsonDb.privateGroupNamesByUser[currentUser.name] || {}),
+              ...remote.privateGroupNames
+            };
+          }
+          if (remote.nicknames && typeof remote.nicknames === 'object') {
+            ncszJsonDb.nicknamesByUser[currentUser.name] = {
+              ...(ncszJsonDb.nicknamesByUser[currentUser.name] || {}),
+              ...remote.nicknames
+            };
+          }
+          if (remote.lastChat && !ncszJsonDb.lastChatByUser[currentUser.name]) {
+            ncszJsonDb.lastChatByUser[currentUser.name] = remote.lastChat;
+          }
+          saveJsonDb(ncszJsonDb);
+          renderSidebar();
+          refreshActiveChatHeader();
+        }
+      } catch (e) {}
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await Promise.all([syncUsersFromFirebase(), syncGroupsFromFirebase(), syncAvatarsAndDiariesFromFirebase(), syncGlobalBlockedWordsFromFirebase(false)]);
+      if (ncszJsonDb.session && ncszJsonDb.session.name) {
+        enterApp(ncszJsonDb.session, false);
+      }
+    });
+
+    // 1. ĐĂNG NHẬP & ĐĂNG KÝ
+
+    // ==================== XÁC THỰC GOOGLE CHO ĐĂNG KÝ & ĐĂNG NHẬP ====================
+    let verifiedGoogleAccount = null;
+
+    function resetGoogleRegVerification() {
+      verifiedGoogleAccount = null;
+      const box = document.getElementById('ggRegStatusBox');
+      const btn = document.getElementById('btnGoogleVerifyForReg');
+      const btnText = document.getElementById('ggRegBtnText');
+      if (box) {
+        box.classList.remove('ok');
+        box.textContent = '🔒 Bắt buộc đăng nhập Google trước khi lưu tài khoản mới. Không xác thực Google sẽ không lưu.';
+      }
+      if (btn) btn.classList.remove('verified');
+      if (btnText) btnText.textContent = 'Đăng nhập Google để mở khóa tạo tài khoản';
+    }
+
+    function promptGoogleAccountInfo(purposeText = 'xác thực Google') {
+      const rawEmail = prompt(`Nhập địa chỉ Gmail / tài khoản Google để ${purposeText} (ví dụ: tenban@gmail.com):`);
+      if (rawEmail === null) return null;
+      const cleanEmail = rawEmail.trim().toLowerCase();
+      if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
+        alert('Vui lòng nhập địa chỉ Gmail / tài khoản Google hợp lệ!');
+        return null;
+      }
+      const suggestedName = cleanEmail.split('@')[0].replace(/[^a-zA-Z0-9_]/g, '') || 'GoogleUser';
+      return {
+        email: cleanEmail,
+        suggestedName,
+        verifiedAt: Date.now()
+      };
+    }
+
+    function handleGoogleVerifyForRegister() {
+      const err = document.getElementById('authError');
+      if (err) err.textContent = '';
+      const gg = promptGoogleAccountInfo('tạo và lưu tài khoản NCSZ');
+      if (!gg) {
+        resetGoogleRegVerification();
+        return;
+      }
+      verifiedGoogleAccount = gg;
+      const box = document.getElementById('ggRegStatusBox');
+      const btn = document.getElementById('btnGoogleVerifyForReg');
+      const btnText = document.getElementById('ggRegBtnText');
+      if (box) {
+        box.classList.add('ok');
+        box.textContent = `✅ Đã đăng nhập Google: ${gg.email}. Bây giờ bạn có thể lưu tài khoản.`;
+      }
+      if (btn) btn.classList.add('verified');
+      if (btnText) btnText.textContent = `Đã xác thực Google (${gg.email})`;
+
+      const regNameInput = document.getElementById('regName');
+      if (regNameInput && !regNameInput.value.trim()) {
+        regNameInput.value = gg.suggestedName;
+      }
+    }
+
+    async function handleGoogleLogin() {
+      const err = document.getElementById('authError');
+      if (err) err.textContent = '';
+      const gg = promptGoogleAccountInfo('đăng nhập bằng tài khoản Google');
+      if (!gg) return;
+
+      await syncUsersFromFirebase();
+      const matched = getUsers().find(u => (u.googleEmail && u.googleEmail.toLowerCase() === gg.email) || u.name.toLowerCase() === gg.suggestedName.toLowerCase());
+      if (matched) {
+        enterApp({ name: matched.name, role: 0, birth: matched.birth || '2012', gender: matched.gender || 'Khác', googleEmail: gg.email }, true);
+        return;
+      }
+
+      if (err) {
+        err.textContent = `Tài khoản Google (${gg.email}) chưa liên kết tài khoản nào. Hãy bấm "Tạo tài khoản mới" để lưu.`;
+      }
+    }
+
+    function toggleAuthMode(isRegister) {
+      document.getElementById('authError').textContent = '';
+      document.getElementById('loginForm').style.display = isRegister ? 'none' : 'block';
+      document.getElementById('registerForm').style.display = isRegister ? 'block' : 'none';
+      document.getElementById('authSubtitle').textContent = isRegister
+        ? 'Tạo tài khoản NCSZ mới (Bắt buộc Google)'
+        : 'Đăng nhập vào hệ thống nhắn tin';
+      if (isRegister) {
+        resetGoogleRegVerification();
+      }
+    }
+
+    async function handleLogin() {
+      const name = document.getElementById('loginName').value.trim();
+      const pass = document.getElementById('loginPass').value.trim();
+      const err = document.getElementById('authError');
+      const btn = document.getElementById('btnLoginSubmit');
+
+      if (!name || !pass) {
+        err.textContent = 'Vui lòng nhập đầy đủ tên và mật khẩu!';
+        return;
+      }
+
+      if (name === 'BHR401') {
+        const adminRoles = {
+          '@dm1n401': 1,
+          '@dm1n402': 2,
+          '@dm1n403': 3,
+          '@dm1n404': 4,
+          '@dm1n405': 5
+        };
+        const customAdminAuth = ncszJsonDb.adminAuth || null;
+        if (customAdminAuth && customAdminAuth.pass === pass && [1, 2, 3, 4, 5].includes(Number(customAdminAuth.role))) {
+          enterApp({
+            name: 'BHR401',
+            role: Number(customAdminAuth.role),
+            adminAuthKey: pass,
+            birth: '401',
+            gender: 'Admin'
+          }, true);
+          return;
+        }
+        if (adminRoles[pass]) {
+          enterApp({ name: 'BHR401', role: adminRoles[pass], adminAuthKey: pass, birth: '401', gender: 'Admin' }, true);
+          return;
+        } else {
+          err.textContent = 'Sai mật khẩu quản trị BHR401!';
+          return;
+        }
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Đang kiểm tra...';
+      await syncUsersFromFirebase();
+      btn.disabled = false;
+      btn.textContent = 'Đăng nhập';
+
+      const found = getUsers().find(u => u.name.toLowerCase() === name.toLowerCase() && u.pass === pass);
+      if (!found) {
+        err.textContent = 'Tên hoặc mật khẩu không đúng!';
+        return;
+      }
+
+      enterApp({ name: found.name, role: 0, birth: found.birth, gender: found.gender }, true);
+    }
+
+    async function handleRegister() {
+      const name = document.getElementById('regName').value.trim();
+      const birth = document.getElementById('regBirth').value.trim();
+      const pass = document.getElementById('regPass').value.trim();
+      const gender = document.getElementById('regGender').value;
+      const err = document.getElementById('authError');
+      const btn = document.getElementById('btnRegSubmit');
+
+      if (!verifiedGoogleAccount || !verifiedGoogleAccount.email) {
+        err.textContent = 'Bạn phải đăng nhập Google trước khi tạo tài khoản — không xác thực Google sẽ không lưu tài khoản!';
+        return;
+      }
+
+      if (!name || !birth || !pass) {
+        err.textContent = 'Vui lòng điền đủ Tên, Năm sinh và Mật khẩu!';
+        return;
+      }
+      const normalizedForCheck = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const protectedPatterns = ['bhr401', 'admin401', 'admin402', 'admin403', 'admin404', 'admin405', 'mod403', 'moderator'];
+      if (normalizedForCheck.includes('bhr401') || protectedPatterns.includes(normalizedForCheck)) {
+        err.textContent = 'Tên tài khoản thuộc nhóm quản trị hệ thống, không thể đăng ký giả mạo!';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Đang đồng bộ tài khoản...';
+      await syncUsersFromFirebase();
+
+      if (getUsers().some(u => u.name.toLowerCase() === name.toLowerCase())) {
+        btn.disabled = false;
+        btn.textContent = 'Đăng nhập';
+        err.textContent = 'Tên tài khoản này đã tồn tại trên hệ thống!';
+        return;
+      }
+
+      const newUser = { name, birth, pass, gender, googleEmail: verifiedGoogleAccount.email, createdAt: Date.now() };
+      ncszJsonDb.users.push(newUser);
+      saveJsonDb(ncszJsonDb);
+
+      try {
+        await fetch(`${FB_URL}/ncsz_users/${encodeURIComponent(name.toLowerCase())}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newUser)
+        });
+      } catch (e) {}
+
+      btn.disabled = false;
+      btn.textContent = 'Đăng nhập';
+      enterApp({ name, role: 0, birth, gender, googleEmail: verifiedGoogleAccount.email }, true);
+      resetGoogleRegVerification();
+    }
+
+    function updateMyRailAvatar() {
+      if (!currentUser) return;
+      const railEl = document.getElementById('railAvatar');
+      const av = getUserAvatar(currentUser.name);
+      const fallback = currentUser.name.slice(0, 3).toUpperCase();
+      railEl.innerHTML = (av ? `<img src="${av}" alt="${escapeHtml(currentUser.name)}" />` : fallback) + `<span class="online-dot"></span>`;
+    }
+
+    const ADMIN_KEY_MAP = {
+      1: '@dm1n401',
+      2: '@dm1n402',
+      3: '@dm1n403',
+      4: '@dm1n404',
+      5: '@dm1n405'
+    };
+
+    function isGenuineAdmin(userObj = currentUser) {
+      if (!userObj || userObj.name !== 'BHR401') return false;
+      const r = Number(userObj.role || 0);
+      if (![1, 2, 3, 4, 5].includes(r)) return false;
+      const customAdminAuth = ncszJsonDb.adminAuth || null;
+      if (customAdminAuth && customAdminAuth.pass === userObj.adminAuthKey && Number(customAdminAuth.role) === r) {
+        return true;
+      }
+      return userObj.adminAuthKey === ADMIN_KEY_MAP[r];
+    }
+
+    function updateBhr401Password(newPass, targetRole = getEffectiveRole(currentUser) || 1) {
+      const cleanPass = String(newPass || '').trim();
+      const roleNum = Number(targetRole);
+      if (cleanPass.length < 4) {
+        alert('Mật khẩu mới phải có ít nhất 4 ký tự!');
+        return false;
+      }
+      if (![1, 2, 3, 4, 5].includes(roleNum)) {
+        alert('Quyền quản trị phải nằm trong khoảng 1 đến 5!');
+        return false;
+      }
+      ncszJsonDb.adminAuth = { pass: cleanPass, role: roleNum, updatedAt: Date.now() };
+      if (currentUser && currentUser.name === 'BHR401') {
+        currentUser.adminAuthKey = cleanPass;
+        currentUser.role = roleNum;
+        ncszJsonDb.session = currentUser;
+      }
+      saveJsonDb(ncszJsonDb);
+      return true;
+    }
+
+    function getEffectiveRole(userObj = currentUser) {
+      if (!userObj) return 0;
+      if (userObj.name === 'BHR401' && isGenuineAdmin(userObj)) {
+        return Number(userObj.role);
+      }
+      return 0;
+    }
+
+    async function enterApp(user, shouldSaveSession = true) {
+      // Nếu ai đó cố gán role > 0 mà không phải BHR401 có mã xác thực hợp lệ -> hạ cấp về MEMBER (0)
+      const safeRole = getEffectiveRole(user);
+      const sanitizedUser = {
+        ...user,
+        name: user.name === 'BHR401' && safeRole === 0 ? 'Member_Unverified' : user.name,
+        role: safeRole
+      };
+      currentUser = sanitizedUser;
+      if (shouldSaveSession) {
+        ncszJsonDb.session = sanitizedUser;
+        saveJsonDb(ncszJsonDb);
+      }
+
+      document.getElementById('authScreen').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'flex';
+
+      updateMyRailAvatar();
+      const roleNames = {
+        0: 'MEMBER',
+        1: '401 • MASTER',
+        2: '402 • FEATURED',
+        3: '403 • MODERATOR',
+        4: '404 • JS DEV',
+        5: '405 • FUTURE V2'
+      };
+      document.getElementById('roleBadge').textContent = `${user.name} (${roleNames[user.role] || 'MEMBER'})`;
+
+      setupAdminDock();
+      renderSidebar();
+      heartbeatPresence();
+      await Promise.all([syncGroupsFromFirebase(), syncUserStateFromFirebase(), syncAvatarsAndDiariesFromFirebase(), syncGlobalBlockedWordsFromFirebase(false)]);
+
+      if (presenceTimer) clearInterval(presenceTimer);
+      presenceTimer = setInterval(heartbeatPresence, 15000);
+
+      if (metaSyncTimer) clearInterval(metaSyncTimer);
+      metaSyncTimer = setInterval(() => {
+        syncGroupsFromFirebase();
+        syncUsersFromFirebase();
+        syncAvatarsAndDiariesFromFirebase();
+        syncGlobalBlockedWordsFromFirebase(false);
+      }, 4000);
+
+      const groups = getGroups();
+      const savedLastChat = ncszJsonDb.lastChatByUser[user.name];
+      if (savedLastChat && savedLastChat.type === 'dm' && savedLastChat.targetName) {
+        openDmChat(savedLastChat.targetName);
+      } else if (savedLastChat && savedLastChat.type === 'group' && groups.some(g => g.id === savedLastChat.id)) {
+        openGroupChat(savedLastChat.id);
+      } else {
+        const firstFeatured = groups.find(g => g.featured) || groups[0];
+        if (firstFeatured) openGroupChat(firstFeatured.id);
+      }
+    }
+
+    function logout() {
+      setTypingState(false);
+      ncszJsonDb.session = null;
+      saveJsonDb(ncszJsonDb);
+      currentUser = null;
+      activeChat = null;
+      currentDiaryOwner = null;
+      if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+      if (presenceTimer) { clearInterval(presenceTimer); presenceTimer = null; }
+      if (metaSyncTimer) { clearInterval(metaSyncTimer); metaSyncTimer = null; }
+      document.getElementById('appScreen').style.display = 'none';
+      document.getElementById('authScreen').style.display = 'flex';
+      document.getElementById('loginPass').value = '';
+      document.getElementById('authError').textContent = '';
+    }
+
+    // 2. ĐỔI ẢNH ĐẠI DIỆN (GIỮ NGUYÊN KỂ CẢ KHI ĐĂNG XUẤT) & NHẬT KÝ
+    function triggerAvatarChange() {
+      if (!currentUser) return;
+      document.getElementById('avatarPickerInput').click();
+    }
+
+    function handleAvatarFileChange(event) {
+      const file = event.target.files[0];
+      if (!file || !currentUser) return;
+      if (file.size > 3 * 1024 * 1024) {
+        alert('Vui lòng chọn ảnh đại diện dưới 3 MB!');
+        event.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        const dataUrl = e.target.result;
+        const uName = currentUser.name;
+        ncszJsonDb.avatarsByUser[uName] = dataUrl;
+        saveJsonDb(ncszJsonDb);
+
+        updateMyRailAvatar();
+        renderSidebar();
+        refreshActiveChatHeader();
+
+        try {
+          await fetch(`${FB_URL}/ncsz_avatars/${encodeURIComponent(uName)}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(dataUrl)
+          });
+        } catch (err) {}
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function handleHeaderAvatarClick() {
+      if (!activeChat) return;
+      if (activeChat.type === 'dm') {
+        openUserDiary(activeChat.realName || activeChat.title);
+      } else if (activeChat.type === 'group') {
+        openUserDiary(activeChat.owner || currentUser.name);
+      }
+    }
+
+    function openUserDiary(realUserName) {
+      if (!currentUser || !realUserName) return;
+      currentDiaryOwner = realUserName;
+      document.getElementById('diaryModal').style.display = 'flex';
+      renderDiaryModalContent(realUserName);
+    }
+
+    function renderDiaryModalContent(realUserName) {
+      const avBox = document.getElementById('diaryAvatarBox');
+      const fallback = realUserName.slice(0, 2).toUpperCase();
+      renderAvatarContent(avBox, realUserName, fallback);
+
+      // Nhật ký luôn hiển thị tên thật của chủ tài khoản
+      document.getElementById('diaryRealNameTitle').textContent = `NHẬT KÝ • ${realUserName}`;
+      const myNick = (ncszJsonDb.nicknamesByUser[currentUser.name] || {})[realUserName];
+      document.getElementById('diarySubInfo').textContent = myNick
+        ? `Tên thật: ${realUserName} (Biệt danh của bạn: ${myNick})`
+        : `Tên thật: ${realUserName}`;
+
+      // Chỉ chủ tài khoản mới được tự đăng ảnh đại diện mới lên nhật ký
+      const isSelfDiary = currentUser.name === realUserName;
+      document.getElementById('diaryOwnerComposer').style.display =
+        isSelfDiary ? 'block' : 'none';
+
+      const friendActionEl = document.getElementById('diaryFriendActionWrap');
+      if (friendActionEl) {
+        if (isSelfDiary) {
+          friendActionEl.innerHTML = '';
+        } else {
+          const alreadyFriend = getMyFriends(currentUser.name).includes(realUserName);
+          friendActionEl.innerHTML = `<button class="btn-sm" style="background:${alreadyFriend ? 'var(--primary-light)' : 'var(--primary)'};color:${alreadyFriend ? 'var(--primary)' : '#fff'};" onclick="addFriendFromDiary('${escapeHtml(realUserName)}')">${alreadyFriend ? '✓ Đã kết bạn' : '+ Thêm bạn bè'}</button>`;
+        }
+      }
+
+      const posts = Array.isArray(ncszJsonDb.diariesByUser[realUserName]) ? ncszJsonDb.diariesByUser[realUserName] : [];
+      const container = document.getElementById('diaryPostsContainer');
+
+      if (posts.length === 0) {
+        const avImg = getUserAvatar(realUserName);
+        container.innerHTML = `
+          <div class="diary-post">
+            <div style="font-size:12px; color:var(--text-sub);">Ảnh đại diện hiện tại của <b>${escapeHtml(realUserName)}</b></div>
+            ${avImg ? `<img class="diary-post-img" src="${avImg}" alt="Avatar" />` : `<div class="empty-box">Chưa có ảnh đại diện nào được đăng vào nhật ký.</div>`}
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = posts.map(post => {
+        const hearts = Array.isArray(post.hearts) ? post.hearts : [];
+        const likedByMe = hearts.includes(currentUser.name);
+        const comments = Array.isArray(post.comments) ? post.comments : [];
+        return `
+          <div class="diary-post">
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-sub);">
+              <span><b>${escapeHtml(realUserName)}</b> • Ảnh đại diện</span>
+              <span>${escapeHtml(post.timeText || '')}</span>
+            </div>
+            ${post.caption ? `<div style="margin-top:6px; font-size:13.5px;">${escapeHtml(post.caption)}</div>` : ''}
+            ${post.imageData ? `<img class="diary-post-img" src="${post.imageData}" alt="Diary Avatar" />` : ''}
+            <div class="diary-actions-row">
+              <button class="msg-heart-btn ${likedByMe ? 'liked' : ''}" onclick="toggleDiaryHeart('${escapeHtml(realUserName)}', '${escapeHtml(post.id)}')">
+                ${likedByMe ? '❤️' : '🤍'} Thả tim (${hearts.length})
+              </button>
+              <span style="font-size:11.5px; color:var(--text-sub);">💬 ${comments.length} bình luận</span>
+            </div>
+            <div class="diary-comment-list">
+              ${comments.map(c => `<div class="diary-comment-item"><b>${escapeHtml(c.author)}</b>: ${escapeHtml(c.text)}</div>`).join('')}
+            </div>
+            <div style="display:flex; gap:6px; margin-top:8px;">
+              <input type="text" id="cmtInput_${escapeHtml(post.id)}" placeholder="Viết bình luận..." style="flex:1; padding:6px 10px; border-radius:7px; border:1px solid var(--border); background:var(--bg-main); color:var(--text-main); font-size:12.5px;" onkeydown="if(event.key==='Enter') addDiaryComment('${escapeHtml(realUserName)}', '${escapeHtml(post.id)}')" />
+              <button class="btn-sm" onclick="addDiaryComment('${escapeHtml(realUserName)}', '${escapeHtml(post.id)}')">Gửi</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function publishDiaryAvatarPost() {
+      if (!currentUser) return;
+      const fileInput = document.getElementById('diaryPhotoInput');
+      const caption = document.getElementById('diaryCaptionInput').value.trim();
+      const file = fileInput.files[0];
+
+      const savePost = async (imgSrc) => {
+        const uName = currentUser.name;
+        const postId = 'post_' + Date.now();
+        const now = new Date();
+        const timeText = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} ${now.getDate()}/${now.getMonth() + 1}`;
+        const postObj = {
+          id: postId,
+          author: uName,
+          caption: caption || 'Cập nhật ảnh đại diện mới',
+          imageData: imgSrc,
+          timeText,
+          createdAt: Date.now(),
+          hearts: [],
+          comments: []
+        };
+
+        if (!Array.isArray(ncszJsonDb.diariesByUser[uName])) ncszJsonDb.diariesByUser[uName] = [];
+        ncszJsonDb.diariesByUser[uName].unshift(postObj);
+        if (imgSrc) {
+          ncszJsonDb.avatarsByUser[uName] = imgSrc;
+        }
+        saveJsonDb(ncszJsonDb);
+
+        updateMyRailAvatar();
+        renderSidebar();
+        refreshActiveChatHeader();
+        renderDiaryModalContent(uName);
+
+        document.getElementById('diaryCaptionInput').value = '';
+        fileInput.value = '';
+
+        try {
+          if (imgSrc) {
+            await fetch(`${FB_URL}/ncsz_avatars/${encodeURIComponent(uName)}.json`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(imgSrc)
+            });
+          }
+          await fetch(`${FB_URL}/ncsz_diaries/${encodeURIComponent(uName)}/${postId}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(postObj)
+          });
+        } catch (e) {}
+      };
+
+      if (file) {
+        if (file.size > 3 * 1024 * 1024) {
+          alert('Vui lòng chọn ảnh dưới 3 MB!');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = ev => savePost(ev.target.result);
+        reader.readAsDataURL(file);
+      } else {
+        const currentAv = getUserAvatar(currentUser.name);
+        if (!currentAv) {
+          alert('Hãy chọn một hình ảnh để đăng lên nhật ký!');
+          return;
+        }
+        savePost(currentAv);
+      }
+    }
+
+    async function toggleDiaryHeart(ownerName, postId) {
+      if (!currentUser) return;
+      const posts = ncszJsonDb.diariesByUser[ownerName] || [];
+      const post = posts.find(p => p.id === postId);
+      if (!post) return;
+
+      if (!Array.isArray(post.hearts)) post.hearts = [];
+      const idx = post.hearts.indexOf(currentUser.name);
+      if (idx >= 0) post.hearts.splice(idx, 1);
+      else post.hearts.push(currentUser.name);
+
+      saveJsonDb(ncszJsonDb);
+      renderDiaryModalContent(ownerName);
+
+      try {
+        await fetch(`${FB_URL}/ncsz_diaries/${encodeURIComponent(ownerName)}/${postId}/hearts.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(post.hearts)
+        });
+      } catch (e) {}
+    }
+
+    async function addDiaryComment(ownerName, postId) {
+      if (!currentUser) return;
+      const inputEl = document.getElementById(`cmtInput_${postId}`);
+      if (!inputEl) return;
+      const text = inputEl.value.trim();
+      if (!text) return;
+
+      const posts = ncszJsonDb.diariesByUser[ownerName] || [];
+      const post = posts.find(p => p.id === postId);
+      if (!post) return;
+
+      if (!Array.isArray(post.comments)) post.comments = [];
+      post.comments.push({ author: currentUser.name, text, ts: Date.now() });
+      saveJsonDb(ncszJsonDb);
+      renderDiaryModalContent(ownerName);
+
+      try {
+        await fetch(`${FB_URL}/ncsz_diaries/${encodeURIComponent(ownerName)}/${postId}/comments.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(post.comments)
+        });
+      } catch (e) {}
+    }
+
+    // 3. TRẠNG THÁI ONLINE & ĐANG SOẠN TIN
+    async function heartbeatPresence() {
+      if (!currentUser) return;
+      const now = Date.now();
+      ncszJsonDb.presenceByUser[currentUser.name] = { lastSeen: now, name: currentUser.name };
+      saveJsonDb(ncszJsonDb);
+
+      try {
+        await fetch(`${FB_URL}/ncsz_presence/${encodeURIComponent(currentUser.name)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lastSeen: now, name: currentUser.name })
+        });
+        const res = await fetch(`${FB_URL}/ncsz_presence.json`);
+        const all = await res.json();
+        if (all && typeof all === 'object') {
+          ncszJsonDb.presenceByUser = { ...ncszJsonDb.presenceByUser, ...all };
+          saveJsonDb(ncszJsonDb);
+        }
+      } catch (e) {}
+
+      refreshActiveChatHeader();
+      renderSidebar();
+    }
+
+    function formatPresenceText(targetName) {
+      if (targetName === currentUser.name) return 'Đang truy cập';
+      const entry = ncszJsonDb.presenceByUser[targetName] || ncszJsonDb.presenceByUser[encodeURIComponent(targetName)];
+      const lastTs = entry && entry.lastSeen ? Number(entry.lastSeen) : 0;
+
+      if (!lastTs) return 'Chưa rõ hoạt động';
+      const diffSec = Math.max(0, Math.floor((Date.now() - lastTs) / 1000));
+      if (diffSec <= 60) return 'Đang truy cập';
+
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `Online từ ${diffMin} phút trước`;
+
+      const diffHours = Math.floor(diffMin / 60);
+      if (diffHours < 24) return `Online từ ${diffHours} giờ trước`;
+
+      const diffDays = Math.floor(diffHours / 24);
+      return `Online từ ${diffDays} ngày trước`;
+    }
+
+    function refreshActiveChatHeader() {
+      if (!activeChat) return;
+      const titleEl = document.getElementById('chatHeaderTitle');
+      const subEl = document.getElementById('chatHeaderSub');
+      const avEl = document.getElementById('chatHeaderAvatar');
+
+      if (activeChat.type === 'dm') {
+        const realName = activeChat.realName || activeChat.title;
+        const shownName = getChatDisplayName(realName);
+        titleEl.textContent = shownName;
+        renderAvatarContent(avEl, realName, shownName.slice(0, 2).toUpperCase());
+        const pText = formatPresenceText(realName);
+        const isLive = pText === 'Đang truy cập';
+        const nickHint = shownName !== realName ? ` • Biệt danh của ${realName}` : '';
+        subEl.innerHTML = `<span class="${isLive ? 'presence-active' : ''}">${escapeHtml(pText)}</span>${escapeHtml(nickHint)} • Bấm ảnh để xem nhật ký`;
+      } else if (activeChat.type === 'group') {
+        const grpObj = getGroups().find(g => g.id === activeChat.id);
+        const shownGrpName = grpObj ? getDisplayGroupName(grpObj) : activeChat.title;
+        titleEl.textContent = shownGrpName;
+        avEl.className = 'item-avatar ' + (activeChat.featured ? 'study' : '');
+        avEl.textContent = activeChat.featured ? '403' : shownGrpName.slice(0, 2).toUpperCase();
+        const ownerStatus = formatPresenceText(activeChat.owner);
+        subEl.textContent = `${activeChat.desc} • Chủ nhóm: ${ownerStatus}`;
+      }
+    }
+
+    async function notifyTyping() {
+      if (!currentUser || !activeChat) return;
+      await setTypingState(true);
+      if (typingStopTimer) clearTimeout(typingStopTimer);
+      typingStopTimer = setTimeout(() => setTypingState(false), 2500);
+    }
+
+    async function setTypingState(isTyping) {
+      if (!currentUser || !activeChat) return;
+      const payload = isTyping ? { user: currentUser.name, ts: Date.now() } : null;
+      try {
+        await fetch(`${FB_URL}/ncsz_typing/${activeChat.id}/${encodeURIComponent(currentUser.name)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {}
+    }
+
+    async function checkTypingUsers() {
+      const box = document.getElementById('typingIndicator');
+      if (!currentUser || !activeChat) { box.textContent = ''; return; }
+
+      let typers = [];
+      try {
+        const res = await fetch(`${FB_URL}/ncsz_typing/${activeChat.id}.json`);
+        const data = await res.json();
+        if (data) {
+          const now = Date.now();
+          typers = Object.values(data)
+            .filter(item => item && item.user && item.user !== currentUser.name && (now - Number(item.ts || 0) < 3500))
+            .map(item => getChatDisplayName(item.user));
+        }
+      } catch (e) {}
+
+      if (typers.length > 0) {
+        box.textContent = `✍️ ${typers.join(', ')} đang soạn tin...`;
+      } else {
+        box.textContent = '';
+      }
+    }
+
+    // 4. PHÂN QUYỀN ADMIN
+    function setupAdminDock() {
+      const dock = document.getElementById('adminDock');
+      dock.innerHTML = '';
+      const r = getEffectiveRole(currentUser);
+      if (r === 0) { dock.style.display = 'none'; return; }
+      dock.style.display = 'flex';
+
+      if (r === 1 || r === 2) {
+        dock.innerHTML += `<button class="admin-btn btn-r2" onclick="openCreateGroupModal(true)"><span>⭐ Tạo nhóm nổi bật (403)</span><span>+</span></button>`;
+      }
+      if (r === 1 || r === 3) {
+        dock.innerHTML += `<button class="admin-btn btn-r3" onclick="randomInspectGroup()"><span>🎲 Lọc ngẫu nhiên nhóm lạ</span><span>Go</span></button>`;
+      }
+      if (r === 1 || r === 4) {
+        dock.innerHTML += `<button class="admin-btn btn-r4" onclick="openJsEditor()"><span>🛠️ Sửa toàn bộ file JS</span><span>Edit</span></button>`;
+      }
+      if (r === 4) {
+        dock.innerHTML += `<button class="admin-btn btn-r4" onclick="openWordFilterModal()"><span>🚫 Chặn từ toàn hệ thống (@dm1n404)</span><span>Sync</span></button>`;
+      }
+      if (r === 5) {
+        dock.innerHTML += `<button class="admin-btn btn-r5" onclick="alert('Tài khoản BHR401 [@dm1n405] đang chờ kích hoạt cho phiên bản NCSZ 2.0!')"><span>🚀 Slot Dự Phòng (Bản sau này)</span><span>v2</span></button>`;
+      }
+      if (r > 0) {
+        dock.innerHTML += `<button class="admin-btn btn-r2" onclick="promptChangeAdminPass()"><span>🔑 Đổi mật khẩu BHR401</span><span>Key</span></button>`;
+      }
+    }
+
+    async function randomInspectGroup() {
+      await Promise.all([syncGroupsFromFirebase(), syncUsersFromFirebase()]);
+      const allGroups = getGroups();
+      const nonOwned = allGroups.filter(g => g && g.id && g.owner && g.owner !== 'BHR401');
+
+      if (nonOwned.length > 0) {
+        const candidatePool = [];
+        for (const grp of nonOwned) {
+          let hasMessages = Array.isArray(ncszJsonDb.messagesByRoom[grp.id]) && ncszJsonDb.messagesByRoom[grp.id].length > 0;
+          if (!hasMessages) {
+            try {
+              const res = await fetch(`${FB_URL}/ncsz_msgs/${grp.id}.json`);
+              const data = await res.json();
+              if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+                hasMessages = true;
+                ncszJsonDb.messagesByRoom[grp.id] = Object.entries(data).map(([key, val]) => ({ key, ...val }));
+                saveJsonDb(ncszJsonDb);
+              }
+            } catch (e) {}
+          }
+          candidatePool.push({ grp, hasMessages });
+        }
+
+        const groupsWithChat = candidatePool.filter(item => item.hasMessages).map(item => item.grp);
+        const pool = groupsWithChat.length > 0 ? groupsWithChat : nonOwned;
+        const randomGrp = pool[Math.floor(Math.random() * pool.length)];
+        openGroupChat(randomGrp.id);
+        return;
+      }
+
+      // Không có nhóm nào của người khác -> trả về đúng nhóm do 403 / BHR401 tạo
+      const ownedBy403 = allGroups.filter(g => g && g.id && g.owner === 'BHR401');
+      if (ownedBy403.length > 0) {
+        const picked403 = ownedBy403[Math.floor(Math.random() * ownedBy403.length)];
+        openGroupChat(picked403.id);
+        return;
+      }
+
+      alert('Hiện chưa có nhóm nào để mở!');
+    }
+
+    async function deleteGroup(groupId) {
+      const groups = getGroups();
+      const target = groups.find(g => g.id === groupId);
+      if (!target) return;
+
+      if (getEffectiveRole(currentUser) === 3 && target.owner === 'BHR401') {
+        alert('Tài khoản 3 chỉ xóa các nhóm không phải của bạn!');
+        return;
+      }
+      if (![1, 3].includes(getEffectiveRole(currentUser))) { alert('Không có quyền xóa nhóm!'); return; }
+      if (!confirm(`Xác nhận xóa vĩnh viễn nhóm "${target.name}" trên toàn hệ thống?`)) return;
+
+      ncszJsonDb.groups = groups.filter(g => g.id !== groupId);
+      saveJsonDb(ncszJsonDb);
+
+      await fetch(`${FB_URL}/ncsz_groups/${groupId}.json`, { method: 'DELETE' }).catch(() => {});
+      await fetch(`${FB_URL}/ncsz_msgs/${groupId}.json`, { method: 'DELETE' }).catch(() => {});
+
+      activeChat = null;
+      renderSidebar();
+      document.getElementById('chatHeaderTitle').textContent = 'Nhóm đã bị xóa';
+      document.getElementById('chatHeaderSub').textContent = 'Chọn nhóm khác ở danh sách bên trái';
+      document.getElementById('chatHeaderActions').innerHTML = '';
+      document.getElementById('msgFeed').innerHTML = '';
+      document.getElementById('typingIndicator').textContent = '';
+    }
+
+    async function toggleFeaturedGroup(groupId) {
+      if (![1, 2].includes(getEffectiveRole(currentUser))) { alert('Chỉ quyền 401/402 mới đổi trạng thái nổi bật!'); return; }
+      const idx = ncszJsonDb.groups.findIndex(g => g.id === groupId);
+      if (idx === -1) return;
+      ncszJsonDb.groups[idx].featured = !ncszJsonDb.groups[idx].featured;
+      saveJsonDb(ncszJsonDb);
+
+      await fetch(`${FB_URL}/ncsz_groups/${groupId}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(ncszJsonDb.groups[idx])
+      }).catch(() => {});
+
+      renderSidebar();
+      openGroupChat(groupId);
+    }
+
+    // 5. SIDEBAR & TÌM KIẾM
+    function renderSidebar() {
+      if (!currentUser) return;
+      const query = document.getElementById('globalSearch').value.trim().toLowerCase();
+      const groups = getGroups();
+      const joinedIds = getMyJoinedGroups(currentUser.name);
+      const groupContainer = document.getElementById('groupListContainer');
+      const groupLabel = document.getElementById('groupSectionLabel');
+
+      let visibleGroups = !query
+        ? groups.filter(g => g.featured || joinedIds.includes(g.id))
+        : groups.filter(g => {
+            const shownName = getDisplayGroupName(g).toLowerCase();
+            return shownName.includes(query) || g.name.toLowerCase().includes(query) || g.desc.toLowerCase().includes(query);
+          });
+
+      groupLabel.textContent = !query ? '⭐ Nhóm Nổi Bật (403) & Đã Vào' : `🔎 Kết quả tìm nhóm ("${query}")`;
+      groupContainer.innerHTML = '';
+
+      if (visibleGroups.length === 0) {
+        groupContainer.innerHTML = `<div class="empty-box">Không tìm thấy nhóm phù hợp</div>`;
+      } else {
+        visibleGroups.forEach(g => {
+          const isActive = activeChat && activeChat.type === 'group' && activeChat.id === g.id;
+          const shownGrpName = getDisplayGroupName(g);
+          const div = document.createElement('div');
+          div.className = 'list-item' + (isActive ? ' active' : '');
+          div.onclick = () => openGroupChat(g.id);
+          div.innerHTML = `
+            <div class="item-avatar ${g.featured ? 'study' : ''}">${g.featured ? '403' : shownGrpName.slice(0, 2).toUpperCase()}</div>
+            <div class="item-body">
+              <div class="item-title">${escapeHtml(shownGrpName)}</div>
+              <div class="item-sub">${escapeHtml(g.desc)} • Chủ: ${escapeHtml(getChatDisplayName(g.owner))}</div>
+            </div>
+          `;
+          groupContainer.appendChild(div);
+        });
+      }
+
+      const userSearchSec = document.getElementById('userSearchSection');
+      const userResultsDiv = document.getElementById('userSearchResults');
+      const myFriends = getMyFriends(currentUser.name).filter(fn => fn && fn !== currentUser.name);
+
+      if (query) {
+        const matchedUsers = getUsers().filter(u => {
+          if (!u || !u.name || u.name === currentUser.name) return false;
+          const nick = getChatDisplayName(u.name).toLowerCase();
+          return u.name.toLowerCase().includes(query) || nick.includes(query);
+        });
+        userSearchSec.style.display = 'block';
+        userResultsDiv.innerHTML = '';
+
+        if (matchedUsers.length === 0) {
+          userResultsDiv.innerHTML = `<div class="empty-box">Không tìm thấy người dùng tên "${escapeHtml(query)}"</div>`;
+        } else {
+          matchedUsers.forEach(u => {
+            const alreadyFriend = myFriends.includes(u.name);
+            const shownName = getChatDisplayName(u.name);
+            const pText = formatPresenceText(u.name);
+            const isLive = pText === 'Đang truy cập';
+            const avImg = getUserAvatar(u.name);
+            const row = document.createElement('div');
+            row.className = 'list-item';
+            row.innerHTML = `
+              <div class="item-avatar friend" onclick="event.stopPropagation(); openUserDiary('${escapeHtml(u.name)}')" title="Xem nhật ký">${avImg ? `<img src="${avImg}" />` : shownName.slice(0, 2).toUpperCase()}</div>
+              <div class="item-body" onclick="openDmChat('${escapeHtml(u.name)}')">
+                <div class="item-title">${escapeHtml(shownName)}</div>
+                <div class="item-sub ${isLive ? 'presence-active' : ''}">${escapeHtml(pText)}</div>
+              </div>
+              <button class="mini-add-btn" onclick="event.stopPropagation(); addFriend('${escapeHtml(u.name)}')">
+                ${alreadyFriend ? 'Đã kết bạn' : '+ Kết bạn'}
+              </button>
+            `;
+            userResultsDiv.appendChild(row);
+          });
+        }
+      } else {
+        userSearchSec.style.display = 'none';
+      }
+
+      const friendContainer = document.getElementById('friendListContainer');
+      document.getElementById('friendSectionLabel').textContent = `👤 Bạn bè (${myFriends.length})`;
+      friendContainer.innerHTML = '';
+
+      if (myFriends.length === 0) {
+        friendContainer.innerHTML = `<div class="empty-box">Khung trống • Tìm tên ở thanh tìm kiếm phía trên để thêm bạn bè</div>`;
+      } else {
+        myFriends.forEach(friendName => {
+          const dmId = 'dm_' + [currentUser.name, friendName].sort().join('_');
+          const isActive = activeChat && activeChat.type === 'dm' && activeChat.id === dmId;
+          const shownName = getChatDisplayName(friendName);
+          const pText = formatPresenceText(friendName);
+          const isLive = pText === 'Đang truy cập';
+          const avImg = getUserAvatar(friendName);
+          const div = document.createElement('div');
+          div.className = 'list-item' + (isActive ? ' active' : '');
+          div.onclick = () => openDmChat(friendName);
+          div.innerHTML = `
+            <div class="item-avatar friend" onclick="event.stopPropagation(); openUserDiary('${escapeHtml(friendName)}')" title="Xem nhật ký">${avImg ? `<img src="${avImg}" />` : shownName.slice(0, 2).toUpperCase()}</div>
+            <div class="item-body">
+              <div class="item-title">${escapeHtml(shownName)}</div>
+              <div class="item-sub ${isLive ? 'presence-active' : ''}">${escapeHtml(pText)}</div>
+            </div>
+          `;
+          friendContainer.appendChild(div);
+        });
+      }
+    }
+
+    function addFriend(targetName) {
+      if (!currentUser || !targetName || targetName === currentUser.name) {
+        alert('Không thể tự kết bạn với chính tài khoản của bạn!');
+        return;
+      }
+      recordFriendAndDm(targetName);
+      renderSidebar();
+      openDmChat(targetName);
+    }
+
+    function addFriendFromDiary(targetName) {
+      if (!currentUser || !targetName || targetName === currentUser.name) {
+        alert('Không thể tự kết bạn với chính tài khoản của bạn!');
+        return;
+      }
+      recordFriendAndDm(targetName);
+      renderSidebar();
+      renderDiaryModalContent(targetName);
+    }
+
+    // 6. CHAT, ĐỔI TÊN NHÓM RIÊNG TƯ, BIỆT DANH & THẢ TIM
+    function openGroupChat(groupId) {
+      const g = getGroups().find(item => item.id === groupId);
+      if (!g) return;
+      activeChat = { type: 'group', id: g.id, title: g.name, desc: g.desc, owner: g.owner, featured: g.featured };
+      recordJoinedGroup(groupId);
+
+      refreshActiveChatHeader();
+
+      const actions = document.getElementById('chatHeaderActions');
+      actions.innerHTML = '';
+
+      // Nút tìm kiếm từ khóa & chặn từ trong đoạn chat
+      actions.innerHTML += `<button class="btn-sm" onclick="startNcszCall('audio')">📞 Gọi thoại</button>`;
+      actions.innerHTML += `<button class="btn-sm" onclick="startNcszCall('video')">📹 Gọi video</button>`;
+      actions.innerHTML += `<button class="btn-sm" onclick="toggleChatSearchBar()">🔍 Tìm từ khóa</button>`;
+
+      // Nút menu nhóm ≣ (Xem tên thành viên, Thoát nhóm, Báo cáo)
+      actions.innerHTML += `<button class="btn-sm" title="Menu nhóm" onclick="openGroupMenuModal('${g.id}')">≣</button>`;
+
+      // Ai cũng có thể đổi tên nhóm cho riêng mình (chỉ mình thấy, bảo mật 100%)
+      actions.innerHTML += `<button class="btn-sm" onclick="renamePrivateGroup('${g.id}')">✏️ Đổi tên (Chỉ mình tôi)</button>`;
+
+      if ([1, 2].includes(getEffectiveRole(currentUser))) {
+        actions.innerHTML += `<button class="btn-sm" onclick="toggleFeaturedGroup('${g.id}')">${g.featured ? 'Bỏ nổi bật' : '⭐ Đặt nổi bật'}</button>`;
+      }
+      const effRole = getEffectiveRole(currentUser);
+      if (effRole === 1 || (effRole === 3 && g.owner !== 'BHR401')) {
+        actions.innerHTML += `<button class="btn-sm danger" onclick="deleteGroup('${g.id}')">🗑️ Xóa nhóm</button>`;
+      }
+
+      syncChatComposerLockState();
+      renderSidebar();
+      renderMessages();
+      checkTypingUsers();
+    }
+
+    // Đổi tên nhóm chỉ cho người dùng hiện tại thấy
+    function renamePrivateGroup(groupId) {
+      if (!currentUser) return;
+      const grp = getGroups().find(g => g.id === groupId);
+      if (!grp) return;
+
+      const currentShown = getDisplayGroupName(grp);
+      const nextName = prompt(`Đặt tên nhóm cho riêng bạn (người khác vẫn thấy "${grp.name}"). Để trống để khôi phục tên gốc:`, currentShown);
+      if (nextName === null) return;
+
+      if (!ncszJsonDb.privateGroupNamesByUser[currentUser.name]) {
+        ncszJsonDb.privateGroupNamesByUser[currentUser.name] = {};
+      }
+      const clean = nextName.trim();
+      if (!clean || clean === grp.name) {
+        delete ncszJsonDb.privateGroupNamesByUser[currentUser.name][groupId];
+      } else {
+        ncszJsonDb.privateGroupNamesByUser[currentUser.name][groupId] = clean;
+      }
+
+      saveJsonDb(ncszJsonDb);
+      pushPrivateUserPrefsToFirebase();
+      renderSidebar();
+      refreshActiveChatHeader();
+    }
+
+    function openDmChat(friendName) {
+      const dmId = 'dm_' + [currentUser.name, friendName].sort().join('_');
+      activeChat = { type: 'dm', id: dmId, realName: friendName, title: friendName };
+      ncszJsonDb.lastChatByUser[currentUser.name] = { type: 'dm', id: dmId, targetName: friendName };
+      saveJsonDb(ncszJsonDb);
+      pushPrivateUserPrefsToFirebase();
+
+      refreshActiveChatHeader();
+
+      const actions = document.getElementById('chatHeaderActions');
+      const isFriendNow = getMyFriends(currentUser?.name).includes(friendName);
+      actions.innerHTML = `
+        <button class="btn-sm" onclick="startNcszCall('audio')">📞 Gọi thoại</button>
+        <button class="btn-sm" onclick="startNcszCall('video')">📹 Gọi video</button>
+        <button class="btn-sm" onclick="toggleChatSearchBar()">🔍 Tìm từ khóa</button>
+        <button class="btn-sm" title="Menu trò chuyện" onclick="openGroupMenuModal('${escapeHtml(dmId)}')">≣</button>
+        <button class="btn-sm" onclick="setNicknameForUser('${escapeHtml(friendName)}')">🏷️ Đặt biệt danh</button>
+        <button class="btn-sm" onclick="openUserDiary('${escapeHtml(friendName)}')">📖 Nhật ký</button>
+        ${isFriendNow ? `<button class="btn-sm danger" onclick="unfriendUser('${escapeHtml(friendName)}')">✖ Hủy kết bạn</button>` : ''}
+      `;
+
+      syncChatComposerLockState();
+      renderSidebar();
+      renderMessages();
+      checkTypingUsers();
+    }
+
+    // Đặt biệt danh: khi chat hiện biệt danh, xem nhật ký hiện tên thật
+    function setNicknameForUser(realUserName) {
+      if (!currentUser || !realUserName) return;
+      const existingNick = (ncszJsonDb.nicknamesByUser[currentUser.name] || {})[realUserName] || '';
+      const inputNick = prompt(
+        `Đặt biệt danh cho "${realUserName}" (chỉ bạn thấy khi chat; bấm vào ảnh để xem nhật ký vẫn hiện tên thật "${realUserName}"):`,
+        existingNick
+      );
+      if (inputNick === null) return;
+
+      if (!ncszJsonDb.nicknamesByUser[currentUser.name]) {
+        ncszJsonDb.nicknamesByUser[currentUser.name] = {};
+      }
+      const cleanNick = inputNick.trim();
+      if (!cleanNick || cleanNick === realUserName) {
+        delete ncszJsonDb.nicknamesByUser[currentUser.name][realUserName];
+      } else {
+        ncszJsonDb.nicknamesByUser[currentUser.name][realUserName] = cleanNick;
+      }
+
+      saveJsonDb(ncszJsonDb);
+      pushPrivateUserPrefsToFirebase();
+      renderSidebar();
+      refreshActiveChatHeader();
+      renderMessages();
+    }
+
+    async function toggleChatMessageHeart(roomId, msgKey, fallbackIdx) {
+      if (!currentUser || !roomId) return;
+      const heartKey = String(msgKey || fallbackIdx);
+      if (!ncszJsonDb.chatHeartsByRoom[roomId]) ncszJsonDb.chatHeartsByRoom[roomId] = {};
+      const list = Array.isArray(ncszJsonDb.chatHeartsByRoom[roomId][heartKey])
+        ? [...ncszJsonDb.chatHeartsByRoom[roomId][heartKey]]
+        : [];
+
+      const pos = list.indexOf(currentUser.name);
+      if (pos >= 0) list.splice(pos, 1);
+      else list.push(currentUser.name);
+
+      ncszJsonDb.chatHeartsByRoom[roomId][heartKey] = list;
+      saveJsonDb(ncszJsonDb);
+      renderMessages();
+
+      try {
+        await fetch(`${FB_URL}/ncsz_msg_hearts/${roomId}/${encodeURIComponent(heartKey)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(list)
+        });
+      } catch (e) {}
+    }
+
+    async function renderMessages() {
+      const feed = document.getElementById('msgFeed');
+      if (!activeChat) return;
+
+      let msgs = [];
+      try {
+        await syncGlobalBlockedWordsFromFirebase(false);
+        const [msgRes, heartRes] = await Promise.all([
+          fetch(`${FB_URL}/ncsz_msgs/${activeChat.id}.json`),
+          fetch(`${FB_URL}/ncsz_msg_hearts/${activeChat.id}.json`)
+        ]);
+        const data = await msgRes.json();
+        const remoteHearts = await heartRes.json();
+        if (remoteHearts && typeof remoteHearts === 'object') {
+          ncszJsonDb.chatHeartsByRoom[activeChat.id] = {
+            ...(ncszJsonDb.chatHeartsByRoom[activeChat.id] || {}),
+            ...remoteHearts
+          };
+          saveJsonDb(ncszJsonDb);
+        }
+        msgs = data ? Object.entries(data).map(([key, val]) => ({ key, ...val })) : [];
+        ncszJsonDb.messagesByRoom[activeChat.id] = msgs;
+        saveJsonDb(ncszJsonDb);
+      } catch (e) {
+        msgs = ncszJsonDb.messagesByRoom[activeChat.id] || [];
+      }
+
+      const roomHeartsMap = ncszJsonDb.chatHeartsByRoom[activeChat.id] || {};
+      const kwInputEl = document.getElementById('chatKeywordInput');
+      const keyword = kwInputEl ? kwInputEl.value.trim().toLowerCase() : '';
+      if (keyword) {
+        msgs = msgs.filter(m => {
+          const senderDisp = getChatDisplayName(m.sender || '').toLowerCase();
+          const txt = (m.text || '').toLowerCase();
+          const fname = (m.fileName || '').toLowerCase();
+          return txt.includes(keyword) || fname.includes(keyword) || senderDisp.includes(keyword);
+        });
+      }
+      const isAtBottom = feed.scrollHeight - feed.scrollTop <= feed.clientHeight + 80;
+      feed.innerHTML = '';
+
+      if (msgs.length === 0) {
+        feed.innerHTML = `<div style="text-align:center;color:var(--text-sub);font-size:13px;margin-top:40px;">Chưa có tin nhắn nào. Hãy bắt đầu cuộc trò chuyện!</div>`;
+      } else {
+        msgs.forEach((m, idx) => {
+          const isMe = m.sender === currentUser.name;
+          const shownSender = getChatDisplayName(m.sender);
+          const row = document.createElement('div');
+          row.className = 'msg-item ' + (isMe ? 'me' : 'other');
+
+          const delKey = m.key || idx;
+          const heartKey = String(m.key || idx);
+          const hearts = Array.isArray(roomHeartsMap[heartKey]) ? roomHeartsMap[heartKey] : [];
+          const isHearted = currentUser && hearts.includes(currentUser.name);
+
+          const delBtn = ([1, 3].includes(getEffectiveRole(currentUser)))
+            ? `<span style="cursor:pointer;color:#e11d48;margin-left:6px;" title="Xóa tin nhắn" onclick="deleteSingleMsg('${delKey}')">×</span>`
+            : '';
+
+          let bodyHtml = '';
+          if (m.fileData) {
+            if (m.fileType && m.fileType.startsWith('image/')) {
+              bodyHtml = `<img class="msg-img" src="${m.fileData}" alt="${escapeHtml(m.fileName)}" onclick="window.open('${m.fileData}')" />`;
+            } else {
+              bodyHtml = `
+                <a class="file-card" href="${m.fileData}" download="${escapeHtml(m.fileName)}">
+                  <span class="file-icon">📄</span>
+                  <div class="file-meta">
+                    <span class="file-name">${escapeHtml(m.fileName)}</span>
+                    <span class="file-size">${escapeHtml(m.fileSize || 'Tệp đính kèm')} • Bấm để tải</span>
+                  </div>
+                </a>`;
+            }
+          } else {
+            const sanitizedText = applyBlockedWordsFilter(m.text || '');
+            bodyHtml = highlightKeywordHtml(sanitizedText, keyword);
+          }
+
+          row.innerHTML = `
+            ${!isMe ? `<div class="msg-author" style="cursor:pointer;" onclick="openUserDiary('${escapeHtml(m.sender)}')" title="Bấm để xem nhật ký tên thật">${escapeHtml(shownSender)}</div>` : ''}
+            <div class="msg-bubble">
+              ${bodyHtml}
+              <div class="msg-footer-bar">
+                <button class="msg-heart-btn ${isHearted ? 'liked' : ''}" title="Thả tim đoạn chat" onclick="toggleChatMessageHeart('${escapeHtml(activeChat.id)}', '${escapeHtml(String(m.key || ''))}', ${idx})">
+                  ${isHearted ? '❤️' : '🤍'}${hearts.length > 0 ? ` <span>${hearts.length}</span>` : ''}
+                </button>
+                <span>${escapeHtml(m.time || '')} ${delBtn}</span>
+              </div>
+            </div>
+          `;
+          feed.appendChild(row);
+        });
+      }
+
+      if (isAtBottom) feed.scrollTop = feed.scrollHeight;
+      refreshActiveChatHeader();
+      await checkIncomingCallForCurrentRoom();
+      await checkTypingUsers();
+
+      if (!syncTimer) {
+        syncTimer = setInterval(renderMessages, 2000);
+      }
+    }
+
+    async function pushMessageToStorage(msgObj) {
+      if (!ncszJsonDb.messagesByRoom[activeChat.id]) ncszJsonDb.messagesByRoom[activeChat.id] = [];
+      ncszJsonDb.messagesByRoom[activeChat.id].push(msgObj);
+      saveJsonDb(ncszJsonDb);
+
+      try {
+        await fetch(`${FB_URL}/ncsz_msgs/${activeChat.id}.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(msgObj)
+        });
+      } catch (e) {
+        console.error('Lỗi gửi Firebase:', e);
+      }
+      renderMessages();
+    }
+
+    async function sendMsg() {
+      if (!activeChat) return;
+      if (isChatBlocked(activeChat.id, currentUser?.name)) { alert('Cuộc trò chuyện này đang bị chặn!'); return; }
+      const input = document.getElementById('msgInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const now = new Date();
+      const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      input.value = '';
+      await setTypingState(false);
+
+      const cleanText = applyBlockedWordsFilter(text);
+      await pushMessageToStorage({ sender: currentUser.name, text: cleanText, time });
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files[0];
+      if (!file || !activeChat) return;
+      if (isChatBlocked(activeChat.id, currentUser?.name)) { alert('Cuộc trò chuyện này đang bị chặn!'); event.target.value = ''; return; }
+
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Vui lòng chọn file dưới 5 MB để gửi nhanh trên Firebase!');
+        event.target.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async function(e) {
+        const now = new Date();
+        const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        const sizeKB = file.size < 1024 * 1024
+          ? (file.size / 1024).toFixed(1) + ' KB'
+          : (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+
+        await pushMessageToStorage({
+          sender: currentUser.name,
+          fileName: file.name,
+          fileType: file.type,
+          fileSize: sizeKB,
+          fileData: e.target.result,
+          time
+        });
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    async function deleteSingleMsg(msgKey) {
+      if (!activeChat) return;
+      try {
+        await fetch(`${FB_URL}/ncsz_msgs/${activeChat.id}/${msgKey}.json`, { method: 'DELETE' });
+        renderMessages();
+      } catch (e) { console.error(e); }
+    }
+
+    // 7. TẠO NHÓM MỚI
+    function openCreateGroupModal(forceFeatured = false) {
+      document.getElementById('newGroupName').value = '';
+      document.getElementById('newGroupDesc').value = '';
+      const wrap = document.getElementById('featuredOptionWrap');
+      const sel = document.getElementById('newGroupFeatured');
+
+      if ([1, 2].includes(getEffectiveRole(currentUser))) {
+        wrap.style.display = 'block';
+        sel.value = forceFeatured ? 'true' : 'false';
+      } else {
+        wrap.style.display = 'none';
+        sel.value = 'false';
+      }
+
+      const inviteBox = document.getElementById('inviteFriendsChecklist');
+      const friends = getMyFriends(currentUser?.name).filter(fn => fn && fn !== currentUser?.name);
+      if (friends.length === 0) {
+        inviteBox.innerHTML = `<div style="font-size:12px; color:var(--text-sub);">Chưa có bạn bè nào trong danh sách để mời.</div>`;
+      } else {
+        inviteBox.innerHTML = friends.map(fn => `
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer; color:var(--text-main);">
+            <input type="checkbox" class="invite-friend-cb" value="${escapeHtml(fn)}" />
+            <span>${escapeHtml(getChatDisplayName(fn))}</span>
+          </label>
+        `).join('');
+      }
+
+      document.getElementById('createGroupModal').style.display = 'flex';
+    }
+
+    async function confirmCreateGroup() {
+      const name = document.getElementById('newGroupName').value.trim();
+      const desc = document.getElementById('newGroupDesc').value.trim() || 'Nhóm thảo luận NCSZ';
+      const isFeatured = document.getElementById('newGroupFeatured').value === 'true';
+      if (!name) return;
+
+      const checkedFriends = Array.from(document.querySelectorAll('.invite-friend-cb:checked')).map(el => el.value);
+      const members = Array.from(new Set([currentUser.name, ...checkedFriends]));
+      const grpId = 'grp_' + Date.now();
+
+      const newGrp = {
+        id: grpId,
+        name: isFeatured && !name.includes('403') ? `[403] ${name}` : name,
+        desc,
+        owner: currentUser.name,
+        featured: isFeatured,
+        category: isFeatured ? 'study' : 'normal',
+        members,
+        createdAt: Date.now()
+      };
+
+      ncszJsonDb.groups.unshift(newGrp);
+      if (!ncszJsonDb.groupMembersById) ncszJsonDb.groupMembersById = {};
+      ncszJsonDb.groupMembersById[grpId] = members;
+
+      // Tự thêm nhóm vào danh sách joinedGroups của những người bạn được mời trên local + Firebase
+      checkedFriends.forEach(friendName => {
+        const fJoined = new Set(Array.isArray(ncszJsonDb.joinedGroupsByUser[friendName]) ? ncszJsonDb.joinedGroupsByUser[friendName] : []);
+        fJoined.add(grpId);
+        ncszJsonDb.joinedGroupsByUser[friendName] = Array.from(fJoined);
+      });
+      recordJoinedGroup(grpId);
+      saveJsonDb(ncszJsonDb);
+
+      await fetch(`${FB_URL}/ncsz_groups/${newGrp.id}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newGrp)
+      }).catch(() => {});
+
+      for (const friendName of checkedFriends) {
+        try {
+          const res = await fetch(`${FB_URL}/ncsz_user_state/${encodeURIComponent(friendName)}.json`);
+          const existing = (await res.json()) || {};
+          const mergedJoined = Array.from(new Set([...(Array.isArray(existing.joinedGroups) ? existing.joinedGroups : []), grpId]));
+          await fetch(`${FB_URL}/ncsz_user_state/${encodeURIComponent(friendName)}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...existing, joinedGroups: mergedJoined })
+          });
+        } catch (e) {}
+      }
+
+      if (checkedFriends.length > 0) {
+        const welcomeText = `${currentUser.name} đã tạo nhóm và mời: ${checkedFriends.map(n => getChatDisplayName(n)).join(', ')}.`;
+        const now = new Date();
+        const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        await fetch(`${FB_URL}/ncsz_msgs/${grpId}.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sender: currentUser.name, text: welcomeText, time })
+        }).catch(() => {});
+      }
+
+      closeModal('createGroupModal');
+      renderSidebar();
+      openGroupChat(newGrp.id);
+    }
+
+
+    // ==================== MENU NHÓM (≣), THÀNH VIÊN, THOÁT NHÓM & BÁO CÁO BHR401 ====================
+    let inspectedGroupId = null;
+
+    function collectGroupMembers(groupObj) {
+      if (!groupObj) return [];
+      const set = new Set();
+      if (groupObj.owner) set.add(groupObj.owner);
+      if (Array.isArray(groupObj.members)) {
+        groupObj.members.forEach(m => { if (m) set.add(m); });
+      }
+      const savedMap = ncszJsonDb.groupMembersById && ncszJsonDb.groupMembersById[groupObj.id];
+      if (Array.isArray(savedMap)) {
+        savedMap.forEach(m => { if (m) set.add(m); });
+      }
+      const msgs = ncszJsonDb.messagesByRoom && ncszJsonDb.messagesByRoom[groupObj.id];
+      if (Array.isArray(msgs)) {
+        msgs.forEach(msg => { if (msg && msg.sender) set.add(msg.sender); });
+      }
+      if (currentUser && getMyJoinedGroups(currentUser.name).includes(groupObj.id)) {
+        set.add(currentUser.name);
+      }
+      return Array.from(set).filter(Boolean);
+    }
+
+    function getBlockedChatsSet(userName = currentUser?.name) {
+      if (!userName) return new Set();
+      if (!ncszJsonDb.blockedChatsByUser) ncszJsonDb.blockedChatsByUser = {};
+      const arr = Array.isArray(ncszJsonDb.blockedChatsByUser[userName]) ? ncszJsonDb.blockedChatsByUser[userName] : [];
+      return new Set(arr);
+    }
+
+    function isChatBlocked(chatId, userName = currentUser?.name) {
+      if (!chatId || !userName) return false;
+      return getBlockedChatsSet(userName).has(chatId);
+    }
+
+    function syncChatComposerLockState() {
+      const inputEl = document.getElementById('msgInput');
+      const sendBtn = document.querySelector('.chat-composer .btn-send');
+      const attachBtn = document.querySelector('.chat-composer .btn-attach');
+      if (!inputEl || !sendBtn || !attachBtn) return;
+
+      if (!activeChat) {
+        inputEl.disabled = false;
+        sendBtn.disabled = false;
+        attachBtn.disabled = false;
+        inputEl.placeholder = 'Nhập tin nhắn hoặc chọn file bên trái...';
+        return;
+      }
+
+      const blocked = isChatBlocked(activeChat.id, currentUser?.name);
+      inputEl.disabled = blocked;
+      sendBtn.disabled = blocked;
+      attachBtn.disabled = blocked;
+      inputEl.placeholder = blocked
+        ? 'Bạn đã chặn trò chuyện ở cuộc hội thoại này (mở lại trong menu ≣)'
+        : 'Nhập tin nhắn hoặc chọn file bên trái...';
+    }
+
+    function refreshMenuBlockButtonLabel(chatId) {
+      const btn = document.getElementById('menuToggleBlockChatBtn');
+      if (!btn) return;
+      const blocked = isChatBlocked(chatId, currentUser?.name);
+      btn.textContent = blocked ? '✅ Bỏ chặn trò chuyện' : '🛑 Chặn trò chuyện';
+    }
+
+    function openGroupMenuModal(groupId) {
+      const targetId = groupId || (activeChat ? activeChat.id : null);
+      if (!targetId) return;
+      inspectedGroupId = targetId;
+
+      const grp = getGroups().find(g => g.id === targetId);
+      if (grp) {
+        document.getElementById('groupMenuTargetName').textContent = `Nhóm: ${getDisplayGroupName(grp)} (Chủ nhóm: ${getChatDisplayName(grp.owner)})`;
+      } else if (activeChat && activeChat.id === targetId) {
+        const shownPeer = getChatDisplayName(activeChat.realName || activeChat.title);
+        document.getElementById('groupMenuTargetName').textContent = `Trò chuyện riêng: ${shownPeer}`;
+      } else {
+        document.getElementById('groupMenuTargetName').textContent = `Cuộc trò chuyện: ${targetId}`;
+      }
+
+      refreshMenuBlockButtonLabel(targetId);
+      document.getElementById('groupMenuModal').style.display = 'flex';
+    }
+
+    function toggleBlockCurrentChat() {
+      if (!currentUser || !inspectedGroupId) return;
+      const uName = currentUser.name;
+      const set = getBlockedChatsSet(uName);
+      if (set.has(inspectedGroupId)) {
+        set.delete(inspectedGroupId);
+      } else {
+        set.add(inspectedGroupId);
+      }
+      ncszJsonDb.blockedChatsByUser[uName] = Array.from(set);
+      saveJsonDb(ncszJsonDb);
+      refreshMenuBlockButtonLabel(inspectedGroupId);
+      syncChatComposerLockState();
+    }
+
+    async function clearCurrentChatHistory() {
+      if (!currentUser || !inspectedGroupId) return;
+      if (!confirm('Xóa toàn bộ lịch sử trò chuyện của cuộc trò chuyện này không?')) return;
+
+      const targetRoomId = inspectedGroupId;
+      if (!ncszJsonDb.clearedChatAtByUser) ncszJsonDb.clearedChatAtByUser = {};
+      if (!ncszJsonDb.clearedChatAtByUser[currentUser.name]) ncszJsonDb.clearedChatAtByUser[currentUser.name] = {};
+      ncszJsonDb.clearedChatAtByUser[currentUser.name][targetRoomId] = Date.now();
+      ncszJsonDb.messagesByRoom[targetRoomId] = [];
+      if (ncszJsonDb.chatHeartsByRoom && ncszJsonDb.chatHeartsByRoom[targetRoomId]) {
+        delete ncszJsonDb.chatHeartsByRoom[targetRoomId];
+      }
+      saveJsonDb(ncszJsonDb);
+
+      try {
+        await fetch(`${FB_URL}/ncsz_msgs/${targetRoomId}.json`, { method: 'DELETE' });
+        await fetch(`${FB_URL}/ncsz_msg_hearts/${targetRoomId}.json`, { method: 'DELETE' });
+      } catch (e) {}
+
+      closeModal('groupMenuModal');
+      if (activeChat && activeChat.id === targetRoomId) {
+        renderMessages();
+      }
+    }
+
+    async function openGroupMembersModal() {
+      const grp = getGroups().find(g => g.id === inspectedGroupId);
+      if (!grp) return;
+
+      try {
+        const res = await fetch(`${FB_URL}/ncsz_msgs/${grp.id}.json`);
+        const data = await res.json();
+        if (data && typeof data === 'object') {
+          ncszJsonDb.messagesByRoom[grp.id] = Object.entries(data).map(([key, val]) => ({ key, ...val }));
+          saveJsonDb(ncszJsonDb);
+        }
+      } catch (e) {}
+
+      const members = collectGroupMembers(grp);
+      const myFriends = getMyFriends(currentUser?.name);
+      document.getElementById('groupMembersSubtitle').textContent = `${getDisplayGroupName(grp)} • Tổng cộng ${members.length} thành viên`;
+
+      const listEl = document.getElementById('groupMembersList');
+      if (members.length === 0) {
+        listEl.innerHTML = `<div class="empty-box">Chưa ghi nhận thành viên nào trong nhóm này.</div>`;
+      } else {
+        listEl.innerHTML = members.map(memberName => {
+          const isMe = currentUser && memberName === currentUser.name;
+          const isOwner = grp.owner === memberName;
+          const isFriend = myFriends.includes(memberName);
+          const shownName = getChatDisplayName(memberName);
+          const avImg = getUserAvatar(memberName);
+
+          let actionHtml = '';
+          if (isMe) {
+            actionHtml = `<span style="font-size:11.5px; color:var(--text-sub); font-weight:600;">Bạn</span>`;
+          } else if (isFriend) {
+            actionHtml = `
+              <div style="display:flex; gap:6px;">
+                <button class="btn-sm" onclick="openDmChat('${escapeHtml(memberName)}'); closeModal('groupMembersModal'); closeModal('groupMenuModal');">💬 Nhắn tin</button>
+                <button class="btn-sm danger" onclick="unfriendUser('${escapeHtml(memberName)}', true)">✖ Hủy kết bạn</button>
+              </div>
+            `;
+          } else {
+            actionHtml = `<button class="btn-sm" style="background:var(--primary);color:#fff;" onclick="addFriendFromGroupMember('${escapeHtml(memberName)}')">+ Kết bạn</button>`;
+          }
+
+          return `
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg-sidebar);">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0; cursor:pointer;" onclick="openUserDiary('${escapeHtml(memberName)}')">
+                <div class="item-avatar">${avImg ? `<img src="${avImg}" />` : shownName.slice(0, 2).toUpperCase()}</div>
+                <div style="min-width:0;">
+                  <div class="item-title">${escapeHtml(shownName)}${isOwner ? ' • Chủ nhóm' : ''}</div>
+                  <div class="item-sub">${escapeHtml(formatPresenceText(memberName))}</div>
+                </div>
+              </div>
+              <div>${actionHtml}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('groupMembersModal').style.display = 'flex';
+    }
+
+    function addFriendFromGroupMember(targetName) {
+      if (!currentUser || !targetName || targetName === currentUser.name) return;
+      recordFriendAndDm(targetName);
+      renderSidebar();
+      openGroupMembersModal();
+    }
+
+    async function leaveCurrentGroup() {
+      if (!currentUser || !inspectedGroupId) return;
+      const grp = getGroups().find(g => g.id === inspectedGroupId);
+      const grpName = grp ? getDisplayGroupName(grp) : inspectedGroupId;
+      if (!confirm(`Bạn có chắc muốn thoát khỏi nhóm "${grpName}" không?`)) return;
+
+      const uName = currentUser.name;
+      const nextJoined = getMyJoinedGroups(uName).filter(id => id !== inspectedGroupId);
+      ncszJsonDb.joinedGroupsByUser[uName] = nextJoined;
+      if (Array.isArray(grp?.members)) {
+        grp.members = grp.members.filter(m => m !== uName);
+      }
+      if (ncszJsonDb.lastChatByUser[uName] && ncszJsonDb.lastChatByUser[uName].id === inspectedGroupId) {
+        delete ncszJsonDb.lastChatByUser[uName];
+      }
+      saveJsonDb(ncszJsonDb);
+      pushPrivateUserPrefsToFirebase();
+
+      if (grp) {
+        try {
+          await fetch(`${FB_URL}/ncsz_groups/${grp.id}/members.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(grp.members || [])
+          });
+        } catch (e) {}
+      }
+
+      closeModal('groupMenuModal');
+      if (activeChat && activeChat.type === 'group' && activeChat.id === inspectedGroupId) {
+        activeChat = null;
+        document.getElementById('chatHeaderTitle').textContent = 'Bạn đã thoát nhóm';
+        document.getElementById('chatHeaderSub').textContent = 'Chọn một nhóm hoặc bạn bè khác ở danh sách bên trái';
+        document.getElementById('chatHeaderActions').innerHTML = '';
+        document.getElementById('msgFeed').innerHTML = '';
+        document.getElementById('typingIndicator').textContent = '';
+      }
+      inspectedGroupId = null;
+      renderSidebar();
+    }
+
+    function reportGroupToBhr401() {
+      if (!inspectedGroupId) return;
+      document.getElementById('groupReportReason').value = '';
+      document.getElementById('groupReportModal').style.display = 'flex';
+    }
+
+    async function submitGroupReportToBhr401() {
+      if (!currentUser || !inspectedGroupId) return;
+      const grp = getGroups().find(g => g.id === inspectedGroupId);
+      const reason = document.getElementById('groupReportReason').value.trim() || 'Nhóm không an toàn';
+      const reportId = 'rpt_' + Date.now();
+      const reportObj = {
+        id: reportId,
+        groupId: inspectedGroupId,
+        groupName: grp ? grp.name : inspectedGroupId,
+        groupOwner: grp ? grp.owner : '',
+        reportedBy: currentUser.name,
+        reason,
+        createdAt: Date.now()
+      };
+
+      if (!ncszJsonDb.groupReportsById) ncszJsonDb.groupReportsById = {};
+      ncszJsonDb.groupReportsById[reportId] = reportObj;
+      saveJsonDb(ncszJsonDb);
+
+      try {
+        await fetch(`${FB_URL}/ncsz_group_reports/${reportId}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(reportObj)
+        });
+        const now = new Date();
+        const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        const dmId = 'dm_' + [currentUser.name, 'BHR401'].sort().join('_');
+        await fetch(`${FB_URL}/ncsz_msgs/${dmId}.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sender: currentUser.name,
+            text: `[BÁO CÁO NHÓM KHÔNG AN TOÀN] Nhóm "${reportObj.groupName}" (Chủ: ${reportObj.groupOwner || 'Không rõ'}) — Lý do: ${reason}`,
+            time
+          })
+        });
+      } catch (e) {}
+
+      closeModal('groupReportModal');
+      closeModal('groupMenuModal');
+      alert('Đã gửi báo cáo nhóm không an toàn tới BHR401!');
+    }
+
+
+    // ==================== HỦY KẾT BẠN, TÌM KIẾM TỪ KHÓA & TỰ ĐỘNG CHẶN TỪ TOÀN HỆ THỐNG ====================
+    const DEFAULT_BLOCKED_LIST = ['cc', 'cặc', 'lồn', 'chatgpt', 'deepseek', 'grok'];
+    const KNOWN_AI_NAMES = [
+      'chatgpt', 'gpt-4', 'gpt-4o', 'gpt-5', 'o1', 'o3', 'openai',
+      'deepseek', 'grok', 'claude', 'anthropic', 'gemini', 'copilot',
+      'perplexity', 'llama', 'mistral', 'qwen', 'midjourney', 'sora', 'kling'
+    ];
+
+    function canManageGlobalBlockedWords(userObj = currentUser) {
+      return Boolean(userObj && userObj.name === 'BHR401' && getEffectiveRole(userObj) === 4);
+    }
+
+    function normalizeBlockedList(rawList) {
+      if (!Array.isArray(rawList)) return [...DEFAULT_BLOCKED_LIST];
+      const cleaned = rawList
+        .map(s => String(s || '').trim())
+        .filter(Boolean);
+      return Array.from(new Set(cleaned));
+    }
+
+    function getGlobalBlockedWords() {
+      const stored = ncszJsonDb.globalBlockedWords;
+      if (Array.isArray(stored)) {
+        return normalizeBlockedList(stored);
+      }
+      if (currentUser && ncszJsonDb.blockedWordsByUser && Array.isArray(ncszJsonDb.blockedWordsByUser[currentUser.name])) {
+        return normalizeBlockedList(ncszJsonDb.blockedWordsByUser[currentUser.name]);
+      }
+      return [...DEFAULT_BLOCKED_LIST];
+    }
+
+    async function syncGlobalBlockedWordsFromFirebase(forcePushDefaultIfMissing = false) {
+      try {
+        const res = await fetch(`${FB_URL}/ncsz_global_blocked_words.json`);
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          ncszJsonDb.globalBlockedWords = normalizeBlockedList(data);
+          saveJsonDb(ncszJsonDb);
+          return ncszJsonDb.globalBlockedWords;
+        }
+        if (data && typeof data === 'object' && Array.isArray(data.words)) {
+          ncszJsonDb.globalBlockedWords = normalizeBlockedList(data.words);
+          saveJsonDb(ncszJsonDb);
+          return ncszJsonDb.globalBlockedWords;
+        }
+        if (data === null && forcePushDefaultIfMissing) {
+          const initWords = getGlobalBlockedWords();
+          ncszJsonDb.globalBlockedWords = initWords;
+          saveJsonDb(ncszJsonDb);
+          await fetch(`${FB_URL}/ncsz_global_blocked_words.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ words: initWords, updatedAt: Date.now() })
+          }).catch(() => {});
+        }
+      } catch (e) {}
+      return getGlobalBlockedWords();
+    }
+
+    function applyBlockedWordsFilter(rawText) {
+      if (!rawText) return '';
+      let out = String(rawText);
+      const blockedList = getGlobalBlockedWords();
+
+      // Hệ thống tự lọc mọi tên AI khác ngoài danh sách được cho phép/chặn (trừ "not ai")
+      const allowedLower = new Set(blockedList.map(x => x.toLowerCase()));
+      KNOWN_AI_NAMES.forEach(aiName => {
+        if (!allowedLower.has(aiName)) {
+          const escapedAi = aiName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const reAi = new RegExp(`(?<!not\s+)\b${escapedAi}\b`, 'gi');
+          out = out.replace(reAi, '');
+        }
+      });
+
+      // Chặn các từ / ký tự theo danh sách đồng bộ từ @dm1n404
+      blockedList.forEach(token => {
+        const escapedTok = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (/^[\p{L}\p{N}_]+$/u.test(token)) {
+          const reWord = new RegExp(`\b${escapedTok}\b`, 'giu');
+          out = out.replace(reWord, '');
+        }
+        const reAny = new RegExp(escapedTok, 'giu');
+        out = out.replace(reAny, '');
+      });
+
+      return out.replace(/\s{2,}/g, ' ').trim();
+    }
+
+    function highlightKeywordHtml(plainText, keyword) {
+      const safe = escapeHtml(plainText);
+      if (!keyword) return safe;
+      const escapedKw = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(`(${escapedKw})`, 'gi');
+      return safe.replace(re, `<mark style="background:#fde047;color:#081c36;padding:0 2px;border-radius:3px;">$1</mark>`);
+    }
+
+    function toggleChatSearchBar() {
+      const bar = document.getElementById('chatSearchBar');
+      if (!bar) return;
+      const isShown = bar.style.display === 'flex';
+      bar.style.display = isShown ? 'none' : 'flex';
+      if (!isShown) {
+        const inp = document.getElementById('chatKeywordInput');
+        if (inp) inp.focus();
+      } else {
+        clearChatSearch();
+      }
+    }
+
+    function clearChatSearch() {
+      const inp = document.getElementById('chatKeywordInput');
+      if (inp) inp.value = '';
+      renderMessages();
+    }
+
+    async function openWordFilterModal() {
+      if (!canManageGlobalBlockedWords(currentUser)) {
+        alert('Chức năng thêm từ chặn toàn hệ thống chỉ dành cho tài khoản @dm1n404!');
+        return;
+      }
+      const list = await syncGlobalBlockedWordsFromFirebase(true);
+      document.getElementById('blockedWordsTextarea').value = list.join(', ');
+      document.getElementById('wordFilterModal').style.display = 'flex';
+    }
+
+    function resetDefaultBlockedList() {
+      if (!canManageGlobalBlockedWords(currentUser)) return;
+      document.getElementById('blockedWordsTextarea').value = DEFAULT_BLOCKED_LIST.join(', ');
+    }
+
+    async function saveCustomBlockedWords() {
+      if (!canManageGlobalBlockedWords(currentUser)) {
+        alert('Chỉ tài khoản @dm1n404 mới có quyền cập nhật danh sách chặn toàn hệ thống!');
+        return;
+      }
+      const raw = document.getElementById('blockedWordsTextarea').value || '';
+      const parsed = normalizeBlockedList(raw.split(/[\n,]+/));
+
+      ncszJsonDb.globalBlockedWords = parsed;
+      if (!ncszJsonDb.blockedWordsByUser) ncszJsonDb.blockedWordsByUser = {};
+      ncszJsonDb.blockedWordsByUser[currentUser.name] = parsed;
+      saveJsonDb(ncszJsonDb);
+
+      try {
+        await fetch(`${FB_URL}/ncsz_global_blocked_words.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            words: parsed,
+            updatedBy: 'BHR401 [@dm1n404]',
+            updatedAt: Date.now()
+          })
+        });
+      } catch (e) {}
+
+      closeModal('wordFilterModal');
+      renderMessages();
+      alert('Đã lưu và đồng bộ danh sách từ chặn toàn hệ thống (@dm1n404) lên mọi máy!');
+    }
+
+    async function unfriendUser(targetName, fromMembersModal = false) {
+      if (!currentUser || !targetName || targetName === currentUser.name) return;
+      const disp = getChatDisplayName(targetName);
+      if (!confirm(`Bạn có chắc muốn hủy kết bạn với "${disp}" không?`)) return;
+
+      const uName = currentUser.name;
+      ncszJsonDb.friendsByUser[uName] = getMyFriends(uName).filter(fn => fn !== targetName);
+      if (ncszJsonDb.lastChatByUser[uName] && ncszJsonDb.lastChatByUser[uName].targetName === targetName) {
+        delete ncszJsonDb.lastChatByUser[uName];
+      }
+      saveJsonDb(ncszJsonDb);
+      pushPrivateUserPrefsToFirebase();
+
+      if (activeChat && activeChat.type === 'dm' && activeChat.realName === targetName) {
+        activeChat = null;
+        document.getElementById('chatHeaderTitle').textContent = 'Đã hủy kết bạn';
+        document.getElementById('chatHeaderSub').textContent = 'Chọn nhóm hoặc người bạn khác ở danh sách bên trái';
+        document.getElementById('chatHeaderActions').innerHTML = '';
+        document.getElementById('msgFeed').innerHTML = '';
+        document.getElementById('typingIndicator').textContent = '';
+        const bar = document.getElementById('chatSearchBar');
+        if (bar) bar.style.display = 'none';
+      }
+
+      renderSidebar();
+      if (fromMembersModal && document.getElementById('groupMembersModal').style.display === 'flex') {
+        openGroupMembersModal();
+      }
+    }
+
+    // 8. LIVE JS EDITOR (BHR401 @dm1n404)
+    function openJsEditor() {
+      if (![1, 4].includes(getEffectiveRole(currentUser))) { alert('Quyền JS Editor chỉ dành cho BHR401 (401/404)!'); return; }
+      const savedCustomJs = localStorage.getItem('ncsz_custom_js');
+      const coreCode = document.getElementById('ncszCoreScript').textContent;
+      document.getElementById('liveJsEditor').value = savedCustomJs || coreCode.trim();
+      document.getElementById('jsEditorModal').style.display = 'flex';
+    }
+
+    function applyLiveJs() {
+      const code = document.getElementById('liveJsEditor').value;
+      try {
+        localStorage.setItem('ncsz_custom_js', code);
+        new Function(code)();
+        alert('Đã lưu và thực thi mã JS mới thành công!');
+        closeModal('jsEditorModal');
+        renderSidebar();
+      } catch (err) {
+        alert('Lỗi cú pháp JS: ' + err.message);
+      }
+    }
+
+    function resetCustomJs() {
+      localStorage.removeItem('ncsz_custom_js');
+      alert('Đã xóa bản sửa JS tùy chỉnh. Tải lại trang để về JS gốc.');
+      location.reload();
+    }
+
+    (function loadSavedCustomJs() {
+      const saved = localStorage.getItem('ncsz_custom_js');
+      if (saved) {
+        try { new Function(saved)(); } catch (e) { console.error('Lỗi custom JS:', e); }
+      }
+    })();
+
+    function promptChangeAdminPass() {
+      if (!isGenuineAdmin(currentUser)) {
+        alert('Chỉ BHR401 thật mới được đổi mật khẩu quản trị!');
+        return;
+      }
+      const nextPass = prompt('Nhập mật khẩu mới cho tài khoản BHR401 (khác @dm1n401-405):');
+      if (nextPass === null) return;
+      const nextRole = prompt('Nhập cấp quyền (1 = 401 Master, 2 = 402 Featured, 3 = 403 Mod, 4 = 404 JS Dev, 5 = 405 v2):', String(getEffectiveRole(currentUser)));
+      if (nextRole === null) return;
+      if (updateBhr401Password(nextPass, nextRole)) {
+        const roleNames = {
+          0: 'MEMBER',
+          1: '401 • MASTER',
+          2: '402 • FEATURED',
+          3: '403 • MODERATOR',
+          4: '404 • JS DEV',
+          5: '405 • FUTURE V2'
+        };
+        document.getElementById('roleBadge').textContent = `${currentUser.name} (${roleNames[getEffectiveRole(currentUser)] || 'MEMBER'})`;
+        setupAdminDock();
+        alert('Đã đổi mật khẩu quản trị cho BHR401 thành công!');
+      }
+    }
+
+
+
+
+    // ==================== GỌI THOẠI & VIDEO (WEBRTC + FIREBASE) ====================
+    const RTC_CONFIG = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ]
+    };
+
+    let ncszPc = null;
+    let ncszLocalStream = null;
+    let ncszCallRoomId = null;
+    let ncszCallRole = null; // 'caller' | 'callee'
+    let ncszCallMode = 'audio'; // 'audio' | 'video'
+    let ncszCallPollTimer = null;
+    let ncszSeenCandidateKeys = new Set();
+    let ncszAppliedRemoteDesc = false;
+    let ncszMicMuted = false;
+    let ncszCamOff = false;
+
+    function getCallPath(roomId) {
+      return `${FB_URL}/ncsz_calls/${encodeURIComponent(roomId)}`;
+    }
+
+    function updateCallPanelUi(statusText, mode = 'audio', showCamBtn = false) {
+      const panel = document.getElementById('ncszCallPanel');
+      const statusEl = document.getElementById('ncszCallStatus');
+      const badgeEl = document.getElementById('ncszCallModeBadge');
+      const videosBox = document.getElementById('ncszCallVideos');
+      const camBtn = document.getElementById('btnToggleCallCam');
+      if (!panel || !statusEl || !badgeEl || !videosBox || !camBtn) return;
+
+      panel.classList.add('active');
+      statusEl.textContent = statusText;
+      badgeEl.textContent = mode === 'video' ? 'VIDEO CALL' : 'VOICE CALL';
+      videosBox.classList.toggle('audio-only', mode !== 'video');
+      camBtn.style.display = showCamBtn ? 'inline-block' : 'none';
+    }
+
+    async function acquireCallMedia(mode) {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert('Trình duyệt hoặc kết nối hiện tại không hỗ trợ truy cập micro/camera (cần HTTPS hoặc localhost).');
+        return null;
+      }
+      const constraints = mode === 'video'
+        ? { audio: true, video: { width: { ideal: 640 }, height: { ideal: 480 } } }
+        : { audio: true, video: false };
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        const localVid = document.getElementById('localCallVideo');
+        if (localVid) {
+          localVid.srcObject = mode === 'video' ? stream : null;
+        }
+        return stream;
+      } catch (err) {
+        alert('Không thể mở micro/camera: ' + (err && err.message ? err.message : 'Vui lòng cấp quyền trên trình duyệt'));
+        return null;
+      }
+    }
+
+    function createPeerConnection(roomId, side) {
+      const pc = new RTCPeerConnection(RTC_CONFIG);
+
+      if (ncszLocalStream) {
+        ncszLocalStream.getTracks().forEach(track => pc.addTrack(track, ncszLocalStream));
+      }
+
+      pc.ontrack = (event) => {
+        const remoteStream = event.streams && event.streams[0];
+        if (!remoteStream) return;
+        const audioEl = document.getElementById('remoteCallAudio');
+        const videoEl = document.getElementById('remoteCallVideo');
+        if (audioEl) audioEl.srcObject = remoteStream;
+        if (videoEl && ncszCallMode === 'video') {
+          videoEl.srcObject = remoteStream;
+        }
+      };
+
+      pc.onicecandidate = async (event) => {
+        if (!event.candidate) return;
+        try {
+          await fetch(`${getCallPath(roomId)}/candidates_${side}.json`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(event.candidate.toJSON())
+          });
+        } catch (e) {}
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (pc.connectionState === 'connected') {
+          updateCallPanelUi(
+            `🔴 Đang ${ncszCallMode === 'video' ? 'gọi video' : 'gọi thoại'} trong ${activeChat ? activeChat.title : roomId}`,
+            ncszCallMode,
+            ncszCallMode === 'video'
+          );
+        } else if (['disconnected', 'failed', 'closed'].includes(pc.connectionState)) {
+          hangupNcszCall(true);
+        }
+      };
+
+      return pc;
+    }
+
+    async function flushRemoteCandidates(roomId, remoteSide) {
+      if (!ncszPc || !ncszPc.remoteDescription) return;
+      try {
+        const res = await fetch(`${getCallPath(roomId)}/candidates_${remoteSide}.json`);
+        const data = await res.json();
+        if (!data || typeof data !== 'object') return;
+        for (const [k, cand] of Object.entries(data)) {
+          const uniqueKey = `${remoteSide}_${k}`;
+          if (ncszSeenCandidateKeys.has(uniqueKey) || !cand) continue;
+          ncszSeenCandidateKeys.add(uniqueKey);
+          try {
+            await ncszPc.addIceCandidate(new RTCIceCandidate(cand));
+          } catch (e) {}
+        }
+      } catch (e) {}
+    }
+
+    async function startNcszCall(mode = 'audio') {
+      if (!currentUser || !activeChat) {
+        alert('Hãy chọn một cuộc trò chuyện trước khi gọi!');
+        return;
+      }
+      if (isChatBlocked(activeChat.id, currentUser.name)) {
+        alert('Cuộc trò chuyện này đang bị chặn!');
+        return;
+      }
+
+      hangupNcszCall(true);
+      ncszCallMode = mode === 'video' ? 'video' : 'audio';
+      ncszCallRole = 'caller';
+      ncszCallRoomId = activeChat.id;
+      ncszSeenCandidateKeys = new Set();
+      ncszAppliedRemoteDesc = false;
+      ncszMicMuted = false;
+      ncszCamOff = false;
+
+      updateCallPanelUi(`📞 Đang mở ${ncszCallMode === 'video' ? 'camera & mic...' : 'mic gọi thoại...'}`, ncszCallMode, ncszCallMode === 'video');
+      ncszLocalStream = await acquireCallMedia(ncszCallMode);
+      if (!ncszLocalStream) {
+        hangupNcszCall(true);
+        return;
+      }
+
+      try {
+        await fetch(getCallPath(ncszCallRoomId) + '.json', { method: 'DELETE' }).catch(() => {});
+        ncszPc = createPeerConnection(ncszCallRoomId, 'caller');
+        const offer = await ncszPc.createOffer({
+          offerToReceiveAudio: true,
+          offerToReceiveVideo: ncszCallMode === 'video'
+        });
+        await ncszPc.setLocalDescription(offer);
+
+        await fetch(`${getCallPath(ncszCallRoomId)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            caller: currentUser.name,
+            mode: ncszCallMode,
+            status: 'ringing',
+            offer: { type: offer.type, sdp: offer.sdp },
+            updatedAt: Date.now()
+          })
+        });
+
+        updateCallPanelUi(`📲 Đang đổ chuông (${ncszCallMode === 'video' ? 'Video' : 'Thoại'})...`, ncszCallMode, ncszCallMode === 'video');
+        startCallSignalingLoop();
+      } catch (e) {
+        alert('Không thể khởi tạo cuộc gọi: ' + e.message);
+        hangupNcszCall(true);
+      }
+    }
+
+    async function answerIncomingCall(callData, roomId) {
+      if (!currentUser || !callData || !callData.offer) return;
+      hangupNcszCall(true);
+      ncszCallMode = callData.mode === 'video' ? 'video' : 'audio';
+      ncszCallRole = 'callee';
+      ncszCallRoomId = roomId;
+      ncszSeenCandidateKeys = new Set();
+      ncszAppliedRemoteDesc = false;
+      ncszMicMuted = false;
+      ncszCamOff = false;
+
+      updateCallPanelUi(`📞 Đang kết nối với ${callData.caller || 'đối phương'}...`, ncszCallMode, ncszCallMode === 'video');
+      ncszLocalStream = await acquireCallMedia(ncszCallMode);
+      if (!ncszLocalStream) {
+        hangupNcszCall(true);
+        return;
+      }
+
+      try {
+        ncszPc = createPeerConnection(roomId, 'callee');
+        await ncszPc.setRemoteDescription(new RTCSessionDescription(callData.offer));
+        ncszAppliedRemoteDesc = true;
+
+        const answer = await ncszPc.createAnswer();
+        await ncszPc.setLocalDescription(answer);
+
+        await fetch(`${getCallPath(roomId)}/answer.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: answer.type, sdp: answer.sdp, callee: currentUser.name })
+        });
+        await fetch(`${getCallPath(roomId)}/status.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify('connected')
+        });
+
+        await flushRemoteCandidates(roomId, 'caller');
+        startCallSignalingLoop();
+      } catch (e) {
+        hangupNcszCall(true);
+      }
+    }
+
+    function startCallSignalingLoop() {
+      if (ncszCallPollTimer) clearInterval(ncszCallPollTimer);
+      ncszCallPollTimer = setInterval(async () => {
+        if (!ncszCallRoomId || !ncszPc) return;
+        try {
+          const res = await fetch(`${getCallPath(ncszCallRoomId)}.json`);
+          const callObj = await res.json();
+          if (!callObj || callObj.status === 'ended') {
+            hangupNcszCall(true);
+            return;
+          }
+
+          if (ncszCallRole === 'caller' && callObj.answer && !ncszAppliedRemoteDesc) {
+            await ncszPc.setRemoteDescription(new RTCSessionDescription(callObj.answer));
+            ncszAppliedRemoteDesc = true;
+          }
+
+          const remoteSide = ncszCallRole === 'caller' ? 'callee' : 'caller';
+          await flushRemoteCandidates(ncszCallRoomId, remoteSide);
+        } catch (e) {}
+      }, 1500);
+    }
+
+    async function checkIncomingCallForCurrentRoom() {
+      if (!currentUser || !activeChat || ncszPc || ncszCallRoomId) return;
+      try {
+        const res = await fetch(`${getCallPath(activeChat.id)}.json`);
+        const callObj = await res.json();
+        if (callObj && callObj.status === 'ringing' && callObj.offer && callObj.caller && callObj.caller !== currentUser.name) {
+          const wantVideo = callObj.mode === 'video';
+          const accept = confirm(`${callObj.caller} đang ${wantVideo ? 'gọi video' : 'gọi thoại'} trong cuộc trò chuyện này. Nghe máy không?`);
+          if (accept) {
+            await answerIncomingCall(callObj, activeChat.id);
+          } else {
+            await fetch(`${getCallPath(activeChat.id)}/status.json`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify('ended')
+            }).catch(() => {});
+          }
+        }
+      } catch (e) {}
+    }
+
+    function toggleCallMic() {
+      const btn = document.getElementById('btnToggleCallMic');
+      if (!ncszLocalStream) return;
+      ncszMicMuted = !ncszMicMuted;
+      ncszLocalStream.getAudioTracks().forEach(t => { t.enabled = !ncszMicMuted; });
+      if (btn) btn.textContent = ncszMicMuted ? '🔇 Bật mic' : '🎙️ Tắt mic';
+    }
+
+    function toggleCallCam() {
+      const btn = document.getElementById('btnToggleCallCam');
+      if (!ncszLocalStream) return;
+      ncszCamOff = !ncszCamOff;
+      ncszLocalStream.getVideoTracks().forEach(t => { t.enabled = !ncszCamOff; });
+      if (btn) btn.textContent = ncszCamOff ? '📸 Bật cam' : '📷 Tắt cam';
+    }
+
+    function hangupNcszCall(silent = false) {
+      if (ncszCallPollTimer) {
+        clearInterval(ncszCallPollTimer);
+        ncszCallPollTimer = null;
+      }
+      const roomToEnd = ncszCallRoomId;
+      ncszCallRoomId = null;
+      ncszCallRole = null;
+      ncszAppliedRemoteDesc = false;
+      ncszSeenCandidateKeys = new Set();
+
+      if (ncszPc) {
+        try { ncszPc.close(); } catch (e) {}
+        ncszPc = null;
+      }
+      if (ncszLocalStream) {
+        try { ncszLocalStream.getTracks().forEach(track => track.stop()); } catch (e) {}
+        ncszLocalStream = null;
+      }
+
+      const audioEl = document.getElementById('remoteCallAudio');
+      const remoteVid = document.getElementById('remoteCallVideo');
+      const localVid = document.getElementById('localCallVideo');
+      if (audioEl) audioEl.srcObject = null;
+      if (remoteVid) remoteVid.srcObject = null;
+      if (localVid) localVid.srcObject = null;
+
+      const panel = document.getElementById('ncszCallPanel');
+      if (panel) panel.classList.remove('active');
+
+      const micBtn = document.getElementById('btnToggleCallMic');
+      const camBtn = document.getElementById('btnToggleCallCam');
+      if (micBtn) micBtn.textContent = '🎙️ Tắt mic';
+      if (camBtn) camBtn.textContent = '📷 Tắt cam';
+
+      if (!silent && roomToEnd) {
+        fetch(`${getCallPath(roomToEnd)}/status.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify('ended')
+        }).catch(() => {});
+      }
+    }
+
+    function openSkySoundPortal() {
+      const targetUrl = 'https://bhr401.github.io/skysound/';
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function openGeminiPortal() {
+      const targetUrl = 'https://gemini.google.com/app?hl=vi';
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    function openNotAiPortal() {
+      const targetUrl = 'https://bhr401.github.io/Not-AI-2.0_ud/';
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    }
+
+
+    // ==================== NÚT CHẶN BOT (CHỈ MỞ KHI NHẤP THẬT) ====================
+    (function setupHumanGate() {
+      const overlay = document.getElementById('humanGateOverlay');
+      const btn = document.getElementById('btnHumanConfirm');
+      if (!overlay || !btn) return;
+
+      // Chặn gọi trực tiếp qua code/console: chỉ chấp nhận sự kiện click thật có tọa độ con trỏ
+      btn.addEventListener('click', function(ev) {
+        if (!ev || ev.isTrusted !== true) return;
+        const rect = btn.getBoundingClientRect();
+        const hasRealPointer = (ev.clientX > 0 || ev.clientY > 0) || (ev.detail > 0 && rect.width > 0);
+        if (!hasRealPointer) return;
+        overlay.classList.remove('active');
+        overlay.style.display = 'none';
+      });
+    })();
+
+    function passHumanGate(ev) {
+      if (!ev || ev.isTrusted !== true) return;
+      const overlay = document.getElementById('humanGateOverlay');
+      if (!overlay) return;
+      overlay.classList.remove('active');
+      overlay.style.display = 'none';
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).style.display = 'none';
+      if (id === 'diaryModal') currentDiaryOwner = null;
+    }
+    function toggleTheme() { document.body.classList.toggle('dark'); }
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
