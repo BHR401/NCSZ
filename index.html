@@ -225,6 +225,69 @@
     .list-item.active { background: var(--primary-light); }
     body.dark .list-item.active { background: rgba(0, 104, 255, 0.25); }
 
+    /* Friend request cards below BẠN BÈ */
+    .friend-req-card {
+      margin: 6px 14px 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-main);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .friend-req-top {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .friend-req-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .friend-req-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .btn-accept-req {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid #fecdd3;
+      background: #fff1f2;
+      color: #dc2626;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.12s;
+    }
+    .btn-accept-req:hover {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #dc2626;
+    }
+    .btn-reject-req {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid #99f6e4;
+      background: #f0fdfa;
+      color: #0d9488;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.12s;
+    }
+    .btn-reject-req:hover {
+      background: #0d9488;
+      color: #ffffff;
+      border-color: #0d9488;
+    }
+
     .item-avatar {
       width: 38px; height: 38px; border-radius: 50%;
       background: var(--primary); color: #fff; font-family: monospace;
@@ -567,6 +630,11 @@
           <span id="friendSectionLabel">👤 Bạn bè (0)</span>
         </div>
         <div id="friendListContainer"></div>
+
+        <div class="section-header" style="margin-top: 12px;">
+          <span id="friendRequestSectionLabel">📩 Lời mời kết bạn (0)</span>
+        </div>
+        <div id="friendRequestListContainer"></div>
       </div>
 
       <div class="admin-dock" id="adminDock" style="display: none;"></div>
@@ -812,16 +880,13 @@
       groupReportsById: {},
       blockedWordsByUser: {},
       friendsByUser: {},
+      friendRequestsByUser: {},
       joinedGroupsByUser: {},
       lastChatByUser: {},
-      // Đổi tên nhóm & biệt danh bạn bè chỉ lưu theo từng người dùng (riêng tư 100%)
       privateGroupNamesByUser: {},
       nicknamesByUser: {},
-      // Ảnh đại diện toàn cục theo tài khoản (giữ nguyên kể cả khi đăng xuất)
       avatarsByUser: {},
-      // Nhật ký ảnh đại diện + bình luận + thả tim theo từng người dùng
       diariesByUser: {},
-      // Thả tim đoạn chat theo phòng & chỉ số tin nhắn
       chatHeartsByRoom: {},
       messagesByRoom: {},
       presenceByUser: {}
@@ -870,7 +935,6 @@
     }
     function getGroups() { return ncszJsonDb.groups || [...DEFAULT_GROUPS]; }
 
-    // Tên hiển thị khi chat: ưu tiên biệt danh mà người dùng hiện tại đặt cho người đó
     function getChatDisplayName(realName) {
       if (!currentUser || !realName) return realName || '';
       const map = ncszJsonDb.nicknamesByUser[currentUser.name] || {};
@@ -907,23 +971,41 @@
       return Array.isArray(ncszJsonDb.friendsByUser[userName]) ? ncszJsonDb.friendsByUser[userName] : [];
     }
 
+    function getIncomingFriendRequests(userName = currentUser?.name) {
+      if (!userName) return [];
+      if (!ncszJsonDb.friendRequestsByUser || typeof ncszJsonDb.friendRequestsByUser !== 'object') {
+        ncszJsonDb.friendRequestsByUser = {};
+      }
+      const list = ncszJsonDb.friendRequestsByUser[userName];
+      return Array.isArray(list) ? list.filter(r => r && r.from && r.from !== userName) : [];
+    }
+
+    function hasSentFriendRequestTo(targetName, senderName = currentUser?.name) {
+      if (!targetName || !senderName) return false;
+      const targetReqs = Array.isArray(ncszJsonDb.friendRequestsByUser?.[targetName])
+        ? ncszJsonDb.friendRequestsByUser[targetName]
+        : [];
+      return targetReqs.some(r => r && r.from === senderName);
+    }
+
     function getMyJoinedGroups(userName = currentUser?.name) {
       if (!userName) return [];
       return Array.isArray(ncszJsonDb.joinedGroupsByUser[userName]) ? ncszJsonDb.joinedGroupsByUser[userName] : [];
     }
 
-    function pushPrivateUserPrefsToFirebase() {
-      if (!currentUser) return;
-      const uName = currentUser.name;
-      fetch(`${FB_URL}/ncsz_user_state/${encodeURIComponent(uName)}.json`, {
+    function pushPrivateUserPrefsToFirebase(targetUserName = currentUser?.name) {
+      if (!targetUserName) return;
+      const friendsArr = Array.isArray(ncszJsonDb.friendsByUser[targetUserName]) ? ncszJsonDb.friendsByUser[targetUserName] : [];
+      const joinedArr = Array.isArray(ncszJsonDb.joinedGroupsByUser[targetUserName]) ? ncszJsonDb.joinedGroupsByUser[targetUserName] : [];
+      fetch(`${FB_URL}/ncsz_user_state/${encodeURIComponent(targetUserName)}.json`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          friends: getMyFriends(uName),
-          joinedGroups: getMyJoinedGroups(uName),
-          lastChat: ncszJsonDb.lastChatByUser[uName] || null,
-          privateGroupNames: ncszJsonDb.privateGroupNamesByUser[uName] || {},
-          nicknames: ncszJsonDb.nicknamesByUser[uName] || {}
+          friends: friendsArr,
+          joinedGroups: joinedArr,
+          lastChat: ncszJsonDb.lastChatByUser[targetUserName] || null,
+          privateGroupNames: ncszJsonDb.privateGroupNamesByUser[targetUserName] || {},
+          nicknames: ncszJsonDb.nicknamesByUser[targetUserName] || {}
         })
       }).catch(() => {});
     }
@@ -936,19 +1018,206 @@
       ncszJsonDb.joinedGroupsByUser[uName] = Array.from(joined);
       ncszJsonDb.lastChatByUser[uName] = { type: 'group', id: groupId };
       saveJsonDb(ncszJsonDb);
-      pushPrivateUserPrefsToFirebase();
+      pushPrivateUserPrefsToFirebase(uName);
     }
 
-    function recordFriendAndDm(targetName) {
+    function recordFriendAndDm(targetName, openImmediately = true) {
       if (!currentUser || !targetName) return;
       const uName = currentUser.name;
       const friends = new Set(getMyFriends(uName));
       friends.add(targetName);
       ncszJsonDb.friendsByUser[uName] = Array.from(friends);
+
+      const otherFriends = new Set(getMyFriends(targetName));
+      otherFriends.add(uName);
+      ncszJsonDb.friendsByUser[targetName] = Array.from(otherFriends);
+
       const dmId = 'dm_' + [uName, targetName].sort().join('_');
-      ncszJsonDb.lastChatByUser[uName] = { type: 'dm', id: dmId, targetName };
+      if (openImmediately) {
+        ncszJsonDb.lastChatByUser[uName] = { type: 'dm', id: dmId, targetName };
+      }
       saveJsonDb(ncszJsonDb);
-      pushPrivateUserPrefsToFirebase();
+      pushPrivateUserPrefsToFirebase(uName);
+      pushPrivateUserPrefsToFirebase(targetName);
+    }
+
+    async function syncFriendRequestsFromFirebase() {
+      if (!currentUser) return;
+      const uName = currentUser.name;
+      try {
+        const res = await fetch(`${FB_URL}/ncsz_friend_requests/${encodeURIComponent(uName)}.json`);
+        const data = await res.json();
+        if (!ncszJsonDb.friendRequestsByUser || typeof ncszJsonDb.friendRequestsByUser !== 'object') {
+          ncszJsonDb.friendRequestsByUser = {};
+        }
+        const localList = Array.isArray(ncszJsonDb.friendRequestsByUser[uName]) ? ncszJsonDb.friendRequestsByUser[uName] : [];
+        const remoteList = data && typeof data === 'object'
+          ? Object.entries(data).map(([reqKey, val]) => ({
+              id: (val && val.id) ? val.id : reqKey,
+              from: val && val.from ? String(val.from) : '',
+              to: uName,
+              createdAt: (val && val.createdAt) ? Number(val.createdAt) : Date.now()
+            })).filter(r => r.from && r.from !== uName)
+          : [];
+
+        const bySender = new Map();
+        [...localList, ...remoteList].forEach(r => {
+          if (!r || !r.from || r.from === uName) return;
+          if (!bySender.has(r.from)) {
+            bySender.set(r.from, r);
+          }
+        });
+
+        ncszJsonDb.friendRequestsByUser[uName] = Array.from(bySender.values());
+        saveJsonDb(ncszJsonDb);
+        renderFriendRequests();
+      } catch (e) {}
+    }
+
+    async function sendFriendRequest(targetName) {
+      if (!currentUser || !targetName || targetName === currentUser.name) {
+        alert('Không thể tự kết bạn với chính tài khoản của bạn!');
+        return;
+      }
+      if (getMyFriends(currentUser.name).includes(targetName)) {
+        openDmChat(targetName);
+        return;
+      }
+
+      await syncFriendRequestsFromFirebase();
+      if (hasSentFriendRequestTo(targetName, currentUser.name)) {
+        alert(`Bạn đã gửi lời mời kết bạn tới ${getChatDisplayName(targetName)}, đang chờ đồng ý!`);
+        renderSidebar();
+        return;
+      }
+
+      // Nếu đối phương cũng vừa gửi lời mời cho mình thì đồng ý luôn
+      const incomingFromTarget = getIncomingFriendRequests(currentUser.name).find(r => r.from === targetName);
+      if (incomingFromTarget) {
+        await acceptFriendRequest(incomingFromTarget.id, targetName);
+        return;
+      }
+
+      const reqId = `req_${currentUser.name}_to_${targetName}_${Date.now()}`;
+      const reqObj = {
+        id: reqId,
+        from: currentUser.name,
+        to: targetName,
+        createdAt: Date.now()
+      };
+
+      if (!ncszJsonDb.friendRequestsByUser || typeof ncszJsonDb.friendRequestsByUser !== 'object') {
+        ncszJsonDb.friendRequestsByUser = {};
+      }
+      const existing = Array.isArray(ncszJsonDb.friendRequestsByUser[targetName]) ? ncszJsonDb.friendRequestsByUser[targetName] : [];
+      existing.push(reqObj);
+      ncszJsonDb.friendRequestsByUser[targetName] = existing;
+      saveJsonDb(ncszJsonDb);
+
+      try {
+        await fetch(`${FB_URL}/ncsz_friend_requests/${encodeURIComponent(targetName)}/${encodeURIComponent(reqId)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(reqObj)
+        });
+      } catch (e) {}
+
+      renderSidebar();
+      alert(`Đã gửi lời mời kết bạn tới ${getChatDisplayName(targetName)}!`);
+    }
+
+    async function acceptFriendRequest(reqId, senderName) {
+      if (!currentUser || !senderName) return;
+      const uName = currentUser.name;
+
+      recordFriendAndDm(senderName, true);
+
+      const curList = getIncomingFriendRequests(uName).filter(r => r.id !== reqId && r.from !== senderName);
+      ncszJsonDb.friendRequestsByUser[uName] = curList;
+      saveJsonDb(ncszJsonDb);
+
+      try {
+        await fetch(`${FB_URL}/ncsz_friend_requests/${encodeURIComponent(uName)}/${encodeURIComponent(reqId)}.json`, {
+          method: 'DELETE'
+        }).catch(() => {});
+        // Dọn dẹp nếu có key khác cùng người gửi
+        const res = await fetch(`${FB_URL}/ncsz_friend_requests/${encodeURIComponent(uName)}.json`);
+        const allReqs = await res.json();
+        if (allReqs && typeof allReqs === 'object') {
+          for (const [k, v] of Object.entries(allReqs)) {
+            if (v && v.from === senderName) {
+              await fetch(`${FB_URL}/ncsz_friend_requests/${encodeURIComponent(uName)}/${encodeURIComponent(k)}.json`, {
+                method: 'DELETE'
+              }).catch(() => {});
+            }
+          }
+        }
+      } catch (e) {}
+
+      renderSidebar();
+      openDmChat(senderName);
+    }
+
+    async function rejectFriendRequest(reqId, senderName) {
+      if (!currentUser || !senderName) return;
+      const uName = currentUser.name;
+
+      const curList = getIncomingFriendRequests(uName).filter(r => r.id !== reqId && r.from !== senderName);
+      ncszJsonDb.friendRequestsByUser[uName] = curList;
+      saveJsonDb(ncszJsonDb);
+
+      try {
+        await fetch(`${FB_URL}/ncsz_friend_requests/${encodeURIComponent(uName)}/${encodeURIComponent(reqId)}.json`, {
+          method: 'DELETE'
+        }).catch(() => {});
+        const res = await fetch(`${FB_URL}/ncsz_friend_requests/${encodeURIComponent(uName)}.json`);
+        const allReqs = await res.json();
+        if (allReqs && typeof allReqs === 'object') {
+          for (const [k, v] of Object.entries(allReqs)) {
+            if (v && v.from === senderName) {
+              await fetch(`${FB_URL}/ncsz_friend_requests/${encodeURIComponent(uName)}/${encodeURIComponent(k)}.json`, {
+                method: 'DELETE'
+              }).catch(() => {});
+            }
+          }
+        }
+      } catch (e) {}
+
+      renderSidebar();
+    }
+
+    function renderFriendRequests() {
+      const container = document.getElementById('friendRequestListContainer');
+      const labelEl = document.getElementById('friendRequestSectionLabel');
+      if (!container || !labelEl || !currentUser) return;
+
+      const requests = getIncomingFriendRequests(currentUser.name);
+      labelEl.textContent = `📩 Lời mời kết bạn (${requests.length})`;
+      container.innerHTML = '';
+
+      if (requests.length === 0) {
+        container.innerHTML = `<div class="empty-box">Chưa có lời mời kết bạn nào</div>`;
+        return;
+      }
+
+      requests.forEach(req => {
+        const senderName = req.from;
+        const shownName = getChatDisplayName(senderName);
+        const avImg = getUserAvatar(senderName);
+        const card = document.createElement('div');
+        card.className = 'friend-req-card';
+        card.innerHTML = `
+          <div class="friend-req-top">
+            <div class="item-avatar friend" onclick="openUserDiary('${escapeHtml(senderName)}')" title="Xem nhật ký">${avImg ? `<img src="${avImg}" alt="${escapeHtml(senderName)}" />` : shownName.slice(0, 2).toUpperCase()}</div>
+            <div class="friend-req-name">${escapeHtml(shownName)}</div>
+          </div>
+          <div class="friend-req-actions">
+            <button type="button" class="btn-accept-req" onclick="acceptFriendRequest('${escapeHtml(req.id)}', '${escapeHtml(senderName)}')">Đồng ý</button>
+            <button type="button" class="btn-reject-req" onclick="rejectFriendRequest('${escapeHtml(req.id)}', '${escapeHtml(senderName)}')">Từ chối</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
     }
 
     // ĐỒNG BỘ TÀI KHOẢN, NHÓM, AVATAR, NHẬT KÝ & TIM TỪ FIREBASE
@@ -1438,7 +1707,6 @@
     }
 
     async function enterApp(user, shouldSaveSession = true) {
-      // Nếu ai đó cố gán role > 0 mà không phải BHR401 có mã xác thực hợp lệ -> hạ cấp về MEMBER (0)
       const safeRole = getEffectiveRole(user);
       const sanitizedUser = {
         ...user,
@@ -1468,7 +1736,13 @@
       setupAdminDock();
       renderSidebar();
       heartbeatPresence();
-      await Promise.all([syncGroupsFromFirebase(), syncUserStateFromFirebase(), syncAvatarsAndDiariesFromFirebase(), syncGlobalBlockedWordsFromFirebase(false)]);
+      await Promise.all([
+        syncGroupsFromFirebase(),
+        syncUserStateFromFirebase(),
+        syncFriendRequestsFromFirebase(),
+        syncAvatarsAndDiariesFromFirebase(),
+        syncGlobalBlockedWordsFromFirebase(false)
+      ]);
 
       if (presenceTimer) clearInterval(presenceTimer);
       presenceTimer = setInterval(heartbeatPresence, 15000);
@@ -1477,6 +1751,7 @@
       metaSyncTimer = setInterval(() => {
         syncGroupsFromFirebase();
         syncUsersFromFirebase();
+        syncFriendRequestsFromFirebase();
         syncAvatarsAndDiariesFromFirebase();
         syncGlobalBlockedWordsFromFirebase(false);
       }, 4000);
@@ -1568,14 +1843,12 @@
       const fallback = realUserName.slice(0, 2).toUpperCase();
       renderAvatarContent(avBox, realUserName, fallback);
 
-      // Nhật ký luôn hiển thị tên thật của chủ tài khoản
       document.getElementById('diaryRealNameTitle').textContent = `NHẬT KÝ • ${realUserName}`;
       const myNick = (ncszJsonDb.nicknamesByUser[currentUser.name] || {})[realUserName];
       document.getElementById('diarySubInfo').textContent = myNick
         ? `Tên thật: ${realUserName} (Biệt danh của bạn: ${myNick})`
         : `Tên thật: ${realUserName}`;
 
-      // Chỉ chủ tài khoản mới được tự đăng ảnh đại diện mới lên nhật ký
       const isSelfDiary = currentUser.name === realUserName;
       document.getElementById('diaryOwnerComposer').style.display =
         isSelfDiary ? 'block' : 'none';
@@ -1586,7 +1859,9 @@
           friendActionEl.innerHTML = '';
         } else {
           const alreadyFriend = getMyFriends(currentUser.name).includes(realUserName);
-          friendActionEl.innerHTML = `<button class="btn-sm" style="background:${alreadyFriend ? 'var(--primary-light)' : 'var(--primary)'};color:${alreadyFriend ? 'var(--primary)' : '#fff'};" onclick="addFriendFromDiary('${escapeHtml(realUserName)}')">${alreadyFriend ? '✓ Đã kết bạn' : '+ Thêm bạn bè'}</button>`;
+          const sentReq = hasSentFriendRequestTo(realUserName, currentUser.name);
+          const btnLabel = alreadyFriend ? '✓ Đã kết bạn' : (sentReq ? '⏳ Đã gửi lời mời' : '+ Kết bạn');
+          friendActionEl.innerHTML = `<button class="btn-sm" style="background:${alreadyFriend || sentReq ? 'var(--primary-light)' : 'var(--primary)'};color:${alreadyFriend || sentReq ? 'var(--primary)' : '#fff'};" onclick="addFriendFromDiary('${escapeHtml(realUserName)}')">${btnLabel}</button>`;
         }
       }
 
@@ -1921,7 +2196,6 @@
         return;
       }
 
-      // Không có nhóm nào của người khác -> trả về đúng nhóm do 403 / BHR401 tạo
       const ownedBy403 = allGroups.filter(g => g && g.id && g.owner === 'BHR401');
       if (ownedBy403.length > 0) {
         const picked403 = ownedBy403[Math.floor(Math.random() * ownedBy403.length)];
@@ -2033,6 +2307,7 @@
         } else {
           matchedUsers.forEach(u => {
             const alreadyFriend = myFriends.includes(u.name);
+            const sentReq = hasSentFriendRequestTo(u.name, currentUser.name);
             const shownName = getChatDisplayName(u.name);
             const pText = formatPresenceText(u.name);
             const isLive = pText === 'Đang truy cập';
@@ -2046,7 +2321,7 @@
                 <div class="item-sub ${isLive ? 'presence-active' : ''}">${escapeHtml(pText)}</div>
               </div>
               <button class="mini-add-btn" onclick="event.stopPropagation(); addFriend('${escapeHtml(u.name)}')">
-                ${alreadyFriend ? 'Đã kết bạn' : '+ Kết bạn'}
+                ${alreadyFriend ? 'Đã kết bạn' : (sentReq ? 'Đã gửi' : '+ Kết bạn')}
               </button>
             `;
             userResultsDiv.appendChild(row);
@@ -2083,16 +2358,12 @@
           friendContainer.appendChild(div);
         });
       }
+
+      renderFriendRequests();
     }
 
     function addFriend(targetName) {
-      if (!currentUser || !targetName || targetName === currentUser.name) {
-        alert('Không thể tự kết bạn với chính tài khoản của bạn!');
-        return;
-      }
-      recordFriendAndDm(targetName);
-      renderSidebar();
-      openDmChat(targetName);
+      sendFriendRequest(targetName);
     }
 
     function addFriendFromDiary(targetName) {
@@ -2100,8 +2371,7 @@
         alert('Không thể tự kết bạn với chính tài khoản của bạn!');
         return;
       }
-      recordFriendAndDm(targetName);
-      renderSidebar();
+      sendFriendRequest(targetName);
       renderDiaryModalContent(targetName);
     }
 
@@ -2117,15 +2387,10 @@
       const actions = document.getElementById('chatHeaderActions');
       actions.innerHTML = '';
 
-      // Nút tìm kiếm từ khóa & chặn từ trong đoạn chat
       actions.innerHTML += `<button class="btn-sm" onclick="startNcszCall('audio')">📞 Gọi thoại</button>`;
       actions.innerHTML += `<button class="btn-sm" onclick="startNcszCall('video')">📹 Gọi video</button>`;
       actions.innerHTML += `<button class="btn-sm" onclick="toggleChatSearchBar()">🔍 Tìm từ khóa</button>`;
-
-      // Nút menu nhóm ≣ (Xem tên thành viên, Thoát nhóm, Báo cáo)
       actions.innerHTML += `<button class="btn-sm" title="Menu nhóm" onclick="openGroupMenuModal('${g.id}')">≣</button>`;
-
-      // Ai cũng có thể đổi tên nhóm cho riêng mình (chỉ mình thấy, bảo mật 100%)
       actions.innerHTML += `<button class="btn-sm" onclick="renamePrivateGroup('${g.id}')">✏️ Đổi tên (Chỉ mình tôi)</button>`;
 
       if ([1, 2].includes(getEffectiveRole(currentUser))) {
@@ -2142,7 +2407,6 @@
       checkTypingUsers();
     }
 
-    // Đổi tên nhóm chỉ cho người dùng hiện tại thấy
     function renamePrivateGroup(groupId) {
       if (!currentUser) return;
       const grp = getGroups().find(g => g.id === groupId);
@@ -2163,7 +2427,7 @@
       }
 
       saveJsonDb(ncszJsonDb);
-      pushPrivateUserPrefsToFirebase();
+      pushPrivateUserPrefsToFirebase(currentUser.name);
       renderSidebar();
       refreshActiveChatHeader();
     }
@@ -2173,7 +2437,7 @@
       activeChat = { type: 'dm', id: dmId, realName: friendName, title: friendName };
       ncszJsonDb.lastChatByUser[currentUser.name] = { type: 'dm', id: dmId, targetName: friendName };
       saveJsonDb(ncszJsonDb);
-      pushPrivateUserPrefsToFirebase();
+      pushPrivateUserPrefsToFirebase(currentUser.name);
 
       refreshActiveChatHeader();
 
@@ -2191,7 +2455,6 @@
       checkTypingUsers();
     }
 
-    // Đặt biệt danh: khi chat hiện biệt danh, xem nhật ký hiện tên thật
     function setNicknameForUser(realUserName) {
       if (!currentUser || !realUserName) return;
       const existingNick = (ncszJsonDb.nicknamesByUser[currentUser.name] || {})[realUserName] || '';
@@ -2212,7 +2475,7 @@
       }
 
       saveJsonDb(ncszJsonDb);
-      pushPrivateUserPrefsToFirebase();
+      pushPrivateUserPrefsToFirebase(currentUser.name);
       renderSidebar();
       refreshActiveChatHeader();
       renderMessages();
@@ -2476,7 +2739,6 @@
       if (!ncszJsonDb.groupMembersById) ncszJsonDb.groupMembersById = {};
       ncszJsonDb.groupMembersById[grpId] = members;
 
-      // Tự thêm nhóm vào danh sách joinedGroups của những người bạn được mời trên local + Firebase
       checkedFriends.forEach(friendName => {
         const fJoined = new Set(Array.isArray(ncszJsonDb.joinedGroupsByUser[friendName]) ? ncszJsonDb.joinedGroupsByUser[friendName] : []);
         fJoined.add(grpId);
@@ -2724,6 +2986,7 @@
           const isMe = currentUser && memberName === currentUser.name;
           const isOwner = grp.owner === memberName;
           const isFriend = myFriends.includes(memberName);
+          const sentReq = hasSentFriendRequestTo(memberName, currentUser?.name);
           const shownName = getChatDisplayName(memberName);
           const avImg = getUserAvatar(memberName);
 
@@ -2737,6 +3000,8 @@
                 <button class="btn-sm danger" onclick="unfriendUser('${escapeHtml(memberName)}', true)">✖ Hủy kết bạn</button>
               </div>
             `;
+          } else if (sentReq) {
+            actionHtml = `<span style="font-size:11.5px; color:var(--primary); font-weight:600;">⏳ Đã gửi lời mời</span>`;
           } else {
             actionHtml = `<button class="btn-sm" style="background:var(--primary);color:#fff;" onclick="addFriendFromGroupMember('${escapeHtml(memberName)}')">+ Kết bạn</button>`;
           }
@@ -2761,8 +3026,7 @@
 
     function addFriendFromGroupMember(targetName) {
       if (!currentUser || !targetName || targetName === currentUser.name) return;
-      recordFriendAndDm(targetName);
-      renderSidebar();
+      sendFriendRequest(targetName);
       openGroupMembersModal();
     }
 
@@ -2782,7 +3046,7 @@
         delete ncszJsonDb.lastChatByUser[uName];
       }
       saveJsonDb(ncszJsonDb);
-      pushPrivateUserPrefsToFirebase();
+      pushPrivateUserPrefsToFirebase(uName);
 
       if (grp) {
         try {
@@ -2922,21 +3186,19 @@
       let out = String(rawText);
       const blockedList = getGlobalBlockedWords();
 
-      // Hệ thống tự lọc mọi tên AI khác ngoài danh sách được cho phép/chặn (trừ "not ai")
       const allowedLower = new Set(blockedList.map(x => x.toLowerCase()));
       KNOWN_AI_NAMES.forEach(aiName => {
         if (!allowedLower.has(aiName)) {
           const escapedAi = aiName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          const reAi = new RegExp(`(?<!not\s+)\b${escapedAi}\b`, 'gi');
+          const reAi = new RegExp(`(?<!not\\s+)\\b${escapedAi}\\b`, 'gi');
           out = out.replace(reAi, '');
         }
       });
 
-      // Chặn các từ / ký tự theo danh sách đồng bộ từ @dm1n404
       blockedList.forEach(token => {
         const escapedTok = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         if (/^[\p{L}\p{N}_]+$/u.test(token)) {
-          const reWord = new RegExp(`\b${escapedTok}\b`, 'giu');
+          const reWord = new RegExp(`\\b${escapedTok}\\b`, 'giu');
           out = out.replace(reWord, '');
         }
         const reAny = new RegExp(escapedTok, 'giu');
@@ -3025,11 +3287,13 @@
 
       const uName = currentUser.name;
       ncszJsonDb.friendsByUser[uName] = getMyFriends(uName).filter(fn => fn !== targetName);
+      ncszJsonDb.friendsByUser[targetName] = getMyFriends(targetName).filter(fn => fn !== uName);
       if (ncszJsonDb.lastChatByUser[uName] && ncszJsonDb.lastChatByUser[uName].targetName === targetName) {
         delete ncszJsonDb.lastChatByUser[uName];
       }
       saveJsonDb(ncszJsonDb);
-      pushPrivateUserPrefsToFirebase();
+      pushPrivateUserPrefsToFirebase(uName);
+      pushPrivateUserPrefsToFirebase(targetName);
 
       if (activeChat && activeChat.type === 'dm' && activeChat.realName === targetName) {
         activeChat = null;
@@ -3121,8 +3385,8 @@
     let ncszPc = null;
     let ncszLocalStream = null;
     let ncszCallRoomId = null;
-    let ncszCallRole = null; // 'caller' | 'callee'
-    let ncszCallMode = 'audio'; // 'audio' | 'video'
+    let ncszCallRole = null;
+    let ncszCallMode = 'audio';
     let ncszCallPollTimer = null;
     let ncszSeenCandidateKeys = new Set();
     let ncszAppliedRemoteDesc = false;
@@ -3456,7 +3720,6 @@
       const btn = document.getElementById('btnHumanConfirm');
       if (!overlay || !btn) return;
 
-      // Chặn gọi trực tiếp qua code/console: chỉ chấp nhận sự kiện click thật có tọa độ con trỏ
       btn.addEventListener('click', function(ev) {
         if (!ev || ev.isTrusted !== true) return;
         const rect = btn.getBoundingClientRect();
