@@ -498,6 +498,26 @@
       font-size: 12.5px; background: var(--bg-main); padding: 6px 10px; border-radius: 8px;
     }
 
+    .role-badge-leader {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 10.5px; font-weight: 800; padding: 2px 6px;
+      border-radius: 5px; background: #fef3c7; color: #b45309;
+      border: 1px solid #f59e0b; margin-left: 5px; vertical-align: middle;
+    }
+    .role-badge-deputy {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 10.5px; font-weight: 800; padding: 2px 6px;
+      border-radius: 5px; background: #e0f2fe; color: #0369a1;
+      border: 1px solid #38bdf8; margin-left: 5px; vertical-align: middle;
+    }
+    .member-action-bar {
+      display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end;
+    }
+    .group-invite-box {
+      padding: 10px 12px; border: 1px dashed var(--primary); border-radius: 10px;
+      background: var(--bg-main); margin-bottom: 12px;
+    }
+
     @media (max-width: 720px) {
       .sidebar { width: 250px; }
     }
@@ -593,7 +613,6 @@
       </div>
       <div class="nav-col">
         <button class="rail-btn" title="Mở SkySound (https://bhr401.github.io/skysound/)" onclick="openSkySoundPortal()" style="font-family:monospace; font-weight:900; font-size:20px; font-style:italic;">S</button>
-        <button class="rail-btn" title="Mở Gemini (https://gemini.google.com/app?hl=vi)" onclick="openGeminiPortal()"><svg width="22" height="22" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M14 2C14 8.62742 19.3726 14 26 14C19.3726 14 14 19.3726 14 26C14 19.3726 8.62742 14 2 14C8.62742 14 14 8.62742 14 2Z" fill="url(#gemGradNcsz)"/><defs><linearGradient id="gemGradNcsz" x1="2" y1="2" x2="26" y2="26" gradientUnits="userSpaceOnUse"><stop stop-color="#93C5FD"/><stop offset="0.5" stop-color="#E0E7FF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient></defs></svg></button>
         <button class="rail-btn" title="Mở Not AI (https://bhr401.github.io/Not-AI-2.0_ud/)" onclick="openNotAiPortal()" style="font-family:monospace; font-weight:900; font-size:20px; font-style:italic;">N</button>
         <button class="rail-btn" title="Giao diện Sáng / Tối" onclick="toggleTheme()">🌓</button>
         <button class="rail-btn" title="Đăng xuất" onclick="logout()">🚪</button>
@@ -762,8 +781,14 @@
         <button class="btn-sm danger" style="padding:10px 12px; text-align:left; font-size:13.5px;" onclick="clearCurrentChatHistory()">
           🧹 Xóa lịch sử trò chuyện
         </button>
+        <button class="btn-sm" id="menuEditGroupInfoBtn" style="display:none; padding:10px 12px; text-align:left; font-size:13.5px;" onclick="editGroupInfoAsLeader()">
+          ✏️ Sửa tên &amp; mô tả nhóm (Nhóm trưởng)
+        </button>
         <button class="btn-sm danger" id="menuLeaveGroupBtn" style="padding:10px 12px; text-align:left; font-size:13.5px;" onclick="leaveCurrentGroup()">
           🚪 Thoát nhóm
+        </button>
+        <button class="btn-sm danger" id="menuDisbandGroupBtn" style="display:none; padding:10px 12px; text-align:left; font-size:13.5px;" onclick="disbandCurrentGroupAsLeader()">
+          💥 Giải tán nhóm (Nhóm trưởng)
         </button>
         <button class="btn-sm danger" id="menuUnfriendBtn" style="display:none; padding:10px 12px; text-align:left; font-size:13.5px;" onclick="unfriendFromMenu()">
           ✖ Hủy kết bạn
@@ -780,9 +805,16 @@
 
   <!-- Modal Danh Sách Thành Viên Nhóm -->
   <div class="modal-bg" id="groupMembersModal">
-    <div class="modal-card" style="max-width: 480px;">
-      <h3>// TOÀN BỘ THÀNH VIÊN NHÓM</h3>
-      <div id="groupMembersSubtitle" style="font-size:12.5px; color:var(--text-sub); margin-bottom:12px;"></div>
+    <div class="modal-card" style="max-width: 540px;">
+      <h3>// THÀNH VIÊN &amp; PHÂN QUYỀN NHÓM</h3>
+      <div id="groupMembersSubtitle" style="font-size:12.5px; color:var(--text-sub); margin-bottom:10px;"></div>
+      <div id="groupInviteMemberSection" class="group-invite-box" style="display:none;">
+        <div style="font-size:12px; font-weight:700; color:var(--primary); margin-bottom:6px;">➕ Mời thêm bạn bè vào nhóm (Nhóm trưởng / Nhóm phó)</div>
+        <div style="display:flex; gap:8px;">
+          <select id="groupAddMemberSelect" style="flex:1; padding:7px 10px; border-radius:7px; border:1px solid var(--border); background:var(--bg-sidebar); color:var(--text-main); font-size:13px;"></select>
+          <button class="btn-sm" style="background:var(--primary);color:#fff;" onclick="inviteSelectedFriendToGroup()">Mời vào nhóm</button>
+        </div>
+      </div>
       <div id="groupMembersList" style="display:flex; flex-direction:column; gap:8px;"></div>
       <div class="modal-footer">
         <button class="btn-sm" onclick="closeModal('groupMembersModal')">Đóng</button>
@@ -858,7 +890,7 @@
 
   <div class="modal-bg" id="jsEditorModal">
     <div class="modal-card" style="max-width: 680px;">
-      <h3>// @BHR401 [@dm1n404] — LIVE JS EDITOR</h3>
+      <h3>// @BHR401 / @BHR404 [@dm1n4] — LIVE JS EDITOR</h3>
       <p style="font-size: 12px; color: var(--text-sub); margin-bottom: 8px;">
         Chỉnh sửa hoặc viết thêm mã JavaScript bên dưới. Bấm <b>Lưu &amp; Chạy JS</b> để áp dụng trực tiếp vào hệ thống NCSZ.
       </p>
@@ -876,12 +908,12 @@
     const FB_URL = 'https://ncsz-eea03-default-rtdb.asia-southeast1.firebasedatabase.app';
 
     const DEFAULT_GROUPS = [
-      { id: 'grp_403_toan', name: '[403] Toán & Tư Duy Logic', desc: 'Nhóm học tập nổi bật • Giải toán & thuật toán', owner: 'BHR401', featured: true, category: 'study', createdAt: 1004 },
-      { id: 'grp_403_code', name: '[403] Lập Trình Web & Python', desc: 'Nhóm học tập nổi bật • HTML, JS, Python, GameMaker', owner: 'BHR401', featured: true, category: 'study', createdAt: 1003 },
-      { id: 'grp_403_ly', name: '[403] Vật Lý & Thiên Văn Học', desc: 'Nhóm học tập nổi bật • Hố đen, tương đối & vũ trụ', owner: 'BHR401', featured: true, category: 'study', createdAt: 1002 },
-      { id: 'grp_403_van', name: '[403] Ngữ Văn & Sáng Tạo', desc: 'Nhóm học tập nổi bật • Thảo luận bài học & viết lách', owner: 'BHR401', featured: true, category: 'study', createdAt: 1001 },
-      { id: 'grp_other_music', name: 'Chia Sẻ Nhạc Hay', desc: 'Nghe nhạc thư giãn', owner: 'LanAnh', featured: false, category: 'normal', createdAt: 902 },
-      { id: 'grp_other_chat', name: 'Tám Chuyện Lớp Học', desc: 'Phòng trò chuyện tự do', owner: 'TuanTu', featured: false, category: 'normal', createdAt: 901 }
+      { id: 'grp_403_toan', name: '[403] Toán & Tư Duy Logic', desc: 'Nhóm học tập nổi bật • Giải toán & thuật toán', owner: 'BHR401', leader: 'BHR401', deputies: [], featured: true, category: 'study', createdAt: 1004 },
+      { id: 'grp_403_code', name: '[403] Lập Trình Web & Python', desc: 'Nhóm học tập nổi bật • HTML, JS, Python, GameMaker', owner: 'BHR401', leader: 'BHR401', deputies: [], featured: true, category: 'study', createdAt: 1003 },
+      { id: 'grp_403_ly', name: '[403] Vật Lý & Thiên Văn Học', desc: 'Nhóm học tập nổi bật • Hố đen, tương đối & vũ trụ', owner: 'BHR401', leader: 'BHR401', deputies: [], featured: true, category: 'study', createdAt: 1002 },
+      { id: 'grp_403_van', name: '[403] Ngữ Văn & Sáng Tạo', desc: 'Nhóm học tập nổi bật • Thảo luận bài học & viết lách', owner: 'BHR401', leader: 'BHR401', deputies: [], featured: true, category: 'study', createdAt: 1001 },
+      { id: 'grp_other_music', name: 'Chia Sẻ Nhạc Hay', desc: 'Nghe nhạc thư giãn', owner: 'LanAnh', leader: 'LanAnh', deputies: [], featured: false, category: 'normal', createdAt: 902 },
+      { id: 'grp_other_chat', name: 'Tám Chuyện Lớp Học', desc: 'Phòng trò chuyện tự do', owner: 'TuanTu', leader: 'TuanTu', deputies: [], featured: false, category: 'normal', createdAt: 901 }
     ];
 
     const DEFAULT_USERS = [
@@ -944,11 +976,30 @@
     let metaSyncTimer = null;
     let typingStopTimer = null;
 
-    // Hiển thị @BHR401 bên trong app để nhận diện admin, trong khi màn hình đăng nhập vẫn dùng tên BHR401
+    const ADMIN_ACCOUNTS = {
+      'BHR401': { role: 1, pass: '@dm1n1' },
+      'BHR402': { role: 2, pass: '@dm1n2' },
+      'BHR403': { role: 3, pass: '@dm1n3' },
+      'BHR404': { role: 4, pass: '@dm1n4' },
+      'BHR405': { role: 5, pass: '@dm1n5' }
+    };
+
+    function isAdminAccountName(userName) {
+      if (!userName) return false;
+      const clean = String(userName).trim().replace(/^@+/, '').toUpperCase();
+      return Object.prototype.hasOwnProperty.call(ADMIN_ACCOUNTS, clean);
+    }
+
+    function normalizeAdminName(userName) {
+      return String(userName || '').trim().replace(/^@+/, '').toUpperCase();
+    }
+
+    // Hiển thị @BHR401..@BHR405 bên trong app để nhận diện admin, còn khi đăng nhập nhập BHR401..BHR405
     function formatInAppUserLabel(userName, isAdminAccount = false) {
       if (!userName) return '';
-      if (userName === 'BHR401' || isAdminAccount) {
-        return userName.startsWith('@') ? userName : `@${userName}`;
+      if (isAdminAccountName(userName) || isAdminAccount) {
+        const clean = String(userName).trim().replace(/^@+/, '');
+        return `@${clean}`;
       }
       return userName;
     }
@@ -963,24 +1014,96 @@
     function getUsers() {
       const baseList = Array.isArray(ncszJsonDb.users) ? ncszJsonDb.users : [...DEFAULT_USERS];
       const filtered = baseList.filter(u => u && u.name && !isDeletedUserName(u.name));
-      const hasBhr = filtered.some(u => String(u.name).toLowerCase() === 'bhr401');
-      if (!hasBhr) {
-        return [{ name: 'BHR401', birth: '401', gender: 'Admin', isSystemAdmin: true }, ...filtered];
-      }
-      return filtered;
+      const adminEntries = Object.keys(ADMIN_ACCOUNTS)
+        .filter(admName => !filtered.some(u => String(u.name).toUpperCase() === admName))
+        .map(admName => ({ name: admName, birth: admName.slice(3), gender: 'Admin', isSystemAdmin: true }));
+      return [...adminEntries, ...filtered];
     }
-    function getGroups() { return ncszJsonDb.groups || [...DEFAULT_GROUPS]; }
+    function normalizeGroupHierarchy(g) {
+      if (!g || typeof g !== 'object') return g;
+      const leaderName = g.leader || g.owner || '';
+      const rawDeputies = Array.isArray(g.deputies) ? g.deputies : [];
+      const deputies = Array.from(new Set(rawDeputies.filter(d => d && d !== leaderName && !isDeletedUserName(d))));
+      return { ...g, owner: leaderName, leader: leaderName, deputies };
+    }
+
+    function getGroups() {
+      const list = Array.isArray(ncszJsonDb.groups) ? ncszJsonDb.groups : [...DEFAULT_GROUPS];
+      return list.map(normalizeGroupHierarchy);
+    }
+
+    function getGroupMemberRole(groupObj, userName) {
+      const grp = normalizeGroupHierarchy(groupObj);
+      if (!grp || !userName) return 'member';
+      if (grp.leader === userName) return 'leader';
+      if (Array.isArray(grp.deputies) && grp.deputies.includes(userName)) return 'deputy';
+      return 'member';
+    }
+
+    function getGroupRoleBadgeHtml(groupObj, userName) {
+      const r = getGroupMemberRole(groupObj, userName);
+      if (r === 'leader') return `<span class="role-badge-leader">👑 Nhóm trưởng</span>`;
+      if (r === 'deputy') return `<span class="role-badge-deputy">🛡️ Nhóm phó</span>`;
+      return '';
+    }
+
+    function canManageGroupMessages(groupObj, userObj = currentUser) {
+      if (!userObj) return false;
+      if ([1, 3].includes(getEffectiveRole(userObj))) return true;
+      if (!groupObj) return false;
+      const r = getGroupMemberRole(groupObj, userObj.name);
+      return r === 'leader' || r === 'deputy';
+    }
+
+    async function persistGroupHierarchyToFirebase(grp) {
+      if (!grp || !grp.id) return;
+      const normalized = normalizeGroupHierarchy(grp);
+      const idx = (ncszJsonDb.groups || []).findIndex(x => x && x.id === normalized.id);
+      if (idx >= 0) ncszJsonDb.groups[idx] = normalized;
+      if (!ncszJsonDb.groupMembersById) ncszJsonDb.groupMembersById = {};
+      if (Array.isArray(normalized.members)) {
+        ncszJsonDb.groupMembersById[normalized.id] = normalized.members;
+      }
+      saveJsonDb(ncszJsonDb);
+
+      try {
+        await fetch(`${FB_URL}/ncsz_groups/${normalized.id}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(normalized)
+        });
+      } catch (e) {}
+    }
+
+    async function postGroupSystemNotice(groupId, text) {
+      if (!groupId || !text || !currentUser) return;
+      const now = new Date();
+      const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const msgObj = { sender: currentUser.name, text: `📢 ${text}`, time };
+      if (!ncszJsonDb.messagesByRoom[groupId]) ncszJsonDb.messagesByRoom[groupId] = [];
+      ncszJsonDb.messagesByRoom[groupId].push(msgObj);
+      saveJsonDb(ncszJsonDb);
+      try {
+        await fetch(`${FB_URL}/ncsz_msgs/${groupId}.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(msgObj)
+        });
+      } catch (e) {}
+    }
 
     function getChatDisplayName(realName) {
       if (!currentUser || !realName) return realName || '';
-      if (realName === 'BHR401') {
+      if (isAdminAccountName(realName)) {
+        const canonical = normalizeAdminName(realName);
         const map = ncszJsonDb.nicknamesByUser[currentUser.name] || {};
+        if (map[canonical] && map[canonical].trim()) return map[canonical].trim();
         if (map[realName] && map[realName].trim()) return map[realName].trim();
-        return formatInAppUserLabel('BHR401', true);
+        return formatInAppUserLabel(canonical, true);
       }
       const map = ncszJsonDb.nicknamesByUser[currentUser.name] || {};
       const baseName = (map[realName] && map[realName].trim()) ? map[realName].trim() : realName;
-      if (realName !== 'BHR401' && /bhr401|admin\s*40[1-5]/i.test(baseName)) {
+      if (!isAdminAccountName(realName) && /bhr40[1-5]|admin\s*40[1-5]/i.test(baseName)) {
         return `${baseName} [Không phải Admin thật]`;
       }
       return baseName;
@@ -1083,10 +1206,10 @@
       pushPrivateUserPrefsToFirebase(targetName);
     }
 
-    // XÓA 1 TÀI KHOẢN TỪ MÁY CHỦ / HỆ THỐNG DƯỚI QUYỀN @BHR401
+    // XÓA 1 TÀI KHOẢN TỪ MÁY CHỦ / HỆ THỐNG DƯỚI QUYỀN ADMIN
     async function deleteUserAccountByAdmin(targetUserName) {
-      if (!currentUser || currentUser.name !== 'BHR401' || getEffectiveRole(currentUser) === 0) {
-        alert('Chỉ tài khoản quản trị @BHR401 mới có quyền xóa tài khoản!');
+      if (!currentUser || !isAdminAccountName(currentUser.name) || getEffectiveRole(currentUser) === 0) {
+        alert('Chỉ tài khoản quản trị (@BHR401–@BHR405) mới có quyền xóa tài khoản!');
         return false;
       }
 
@@ -1095,8 +1218,8 @@
         alert('Vui lòng nhập tên tài khoản cần xóa!');
         return false;
       }
-      if (cleanName.toLowerCase() === 'bhr401') {
-        alert('Không thể xóa tài khoản quản trị hệ thống @BHR401!');
+      if (isAdminAccountName(cleanName)) {
+        alert(`Không thể xóa tài khoản quản trị hệ thống ${formatInAppUserLabel(cleanName, true)}!`);
         return false;
       }
 
@@ -1145,9 +1268,11 @@
         }
       });
 
-      if (ncszJsonDb.lastChatByUser?.['BHR401'] && String(ncszJsonDb.lastChatByUser['BHR401'].targetName || '').toLowerCase() === lowerKey) {
-        delete ncszJsonDb.lastChatByUser['BHR401'];
-      }
+      Object.keys(ADMIN_ACCOUNTS).forEach(adm => {
+        if (ncszJsonDb.lastChatByUser?.[adm] && String(ncszJsonDb.lastChatByUser[adm].targetName || '').toLowerCase() === lowerKey) {
+          delete ncszJsonDb.lastChatByUser[adm];
+        }
+      });
 
       saveJsonDb(ncszJsonDb);
 
@@ -1203,8 +1328,8 @@
     }
 
     function openDeleteAccountModal() {
-      if (!currentUser || currentUser.name !== 'BHR401' || getEffectiveRole(currentUser) === 0) {
-        alert('Chỉ tài khoản quản trị @BHR401 mới có quyền mở mục xóa tài khoản!');
+      if (!currentUser || !isAdminAccountName(currentUser.name) || getEffectiveRole(currentUser) === 0) {
+        alert('Chỉ tài khoản quản trị mới có quyền mở mục xóa tài khoản!');
         return;
       }
       const inp = document.getElementById('deleteTargetNameInput');
@@ -1216,7 +1341,7 @@
     function renderDeleteAccountModalList() {
       const box = document.getElementById('adminAccountListContainer');
       if (!box) return;
-      const users = getUsers().filter(u => u && u.name && String(u.name).toLowerCase() !== 'bhr401');
+      const users = getUsers().filter(u => u && u.name && !isAdminAccountName(u.name));
       if (users.length === 0) {
         box.innerHTML = `<div class="empty-box">Không có tài khoản người dùng nào khác để xóa.</div>`;
         return;
@@ -1485,7 +1610,9 @@
           });
           ncszJsonDb.groups = [...DEFAULT_GROUPS];
         } else if (typeof data === 'object') {
-          const list = Object.values(data).filter(g => g && g.id && g.name && !/roblox/i.test(g.name));
+          const list = Object.values(data)
+            .filter(g => g && g.id && g.name && !/roblox/i.test(g.name))
+            .map(normalizeGroupHierarchy);
           list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
           ncszJsonDb.groups = list;
         }
@@ -1756,30 +1883,22 @@
         return;
       }
 
-      if (name === 'BHR401') {
-        const adminRoles = {
-          '@dm1n401': 1,
-          '@dm1n402': 2,
-          '@dm1n403': 3,
-          '@dm1n404': 4,
-          '@dm1n405': 5
-        };
-        const customAdminAuth = ncszJsonDb.adminAuth || null;
-        if (customAdminAuth && customAdminAuth.pass === pass && [1, 2, 3, 4, 5].includes(Number(customAdminAuth.role))) {
+      const upperLoginName = name.toUpperCase();
+      if (ADMIN_ACCOUNTS[upperLoginName]) {
+        const expectedAdmin = ADMIN_ACCOUNTS[upperLoginName];
+        const customPasses = ncszJsonDb.adminPasswordsByAccount || {};
+        const validPass = customPasses[upperLoginName] || expectedAdmin.pass;
+        if (pass === validPass) {
           enterApp({
-            name: 'BHR401',
-            role: Number(customAdminAuth.role),
+            name: upperLoginName,
+            role: expectedAdmin.role,
             adminAuthKey: pass,
-            birth: '401',
+            birth: upperLoginName.slice(3),
             gender: 'Admin'
           }, true);
           return;
-        }
-        if (adminRoles[pass]) {
-          enterApp({ name: 'BHR401', role: adminRoles[pass], adminAuthKey: pass, birth: '401', gender: 'Admin' }, true);
-          return;
         } else {
-          err.textContent = 'Sai mật khẩu quản trị BHR401!';
+          err.textContent = `Sai mật khẩu quản trị ${upperLoginName}!`;
           return;
         }
       }
@@ -1817,8 +1936,8 @@
         return;
       }
       const normalizedForCheck = name.toLowerCase().replace(/[^a-z0-9]/g, '');
-      const protectedPatterns = ['bhr401', 'admin401', 'admin402', 'admin403', 'admin404', 'admin405', 'mod403', 'moderator'];
-      if (normalizedForCheck.includes('bhr401') || protectedPatterns.includes(normalizedForCheck)) {
+      const protectedPatterns = ['bhr401', 'bhr402', 'bhr403', 'bhr404', 'bhr405', 'admin401', 'admin402', 'admin403', 'admin404', 'admin405', 'mod403', 'moderator'];
+      if (/bhr40[1-5]/.test(normalizedForCheck) || protectedPatterns.includes(normalizedForCheck)) {
         err.textContent = 'Tên tài khoản thuộc nhóm quản trị hệ thống, không thể đăng ký giả mạo!';
         return;
       }
@@ -1865,58 +1984,57 @@
     }
 
     const ADMIN_KEY_MAP = {
-      1: '@dm1n401',
-      2: '@dm1n402',
-      3: '@dm1n403',
-      4: '@dm1n404',
-      5: '@dm1n405'
+      1: '@dm1n1',
+      2: '@dm1n2',
+      3: '@dm1n3',
+      4: '@dm1n4',
+      5: '@dm1n5'
     };
 
     function isGenuineAdmin(userObj = currentUser) {
-      if (!userObj || userObj.name !== 'BHR401') return false;
+      if (!userObj || !isAdminAccountName(userObj.name)) return false;
+      const canonical = normalizeAdminName(userObj.name);
+      const spec = ADMIN_ACCOUNTS[canonical];
+      if (!spec) return false;
       const r = Number(userObj.role || 0);
-      if (![1, 2, 3, 4, 5].includes(r)) return false;
-      const customAdminAuth = ncszJsonDb.adminAuth || null;
-      if (customAdminAuth && customAdminAuth.pass === userObj.adminAuthKey && Number(customAdminAuth.role) === r) {
-        return true;
-      }
-      return userObj.adminAuthKey === ADMIN_KEY_MAP[r];
+      if (r !== spec.role) return false;
+      const customPasses = ncszJsonDb.adminPasswordsByAccount || {};
+      const expectedPass = customPasses[canonical] || spec.pass;
+      return userObj.adminAuthKey === expectedPass;
     }
 
-    function updateBhr401Password(newPass, targetRole = getEffectiveRole(currentUser) || 1) {
+    function updateBhr401Password(newPass) {
+      if (!isGenuineAdmin(currentUser)) return false;
+      const canonical = normalizeAdminName(currentUser.name);
       const cleanPass = String(newPass || '').trim();
-      const roleNum = Number(targetRole);
       if (cleanPass.length < 4) {
         alert('Mật khẩu mới phải có ít nhất 4 ký tự!');
         return false;
       }
-      if (![1, 2, 3, 4, 5].includes(roleNum)) {
-        alert('Quyền quản trị phải nằm trong khoảng 1 đến 5!');
-        return false;
-      }
-      ncszJsonDb.adminAuth = { pass: cleanPass, role: roleNum, updatedAt: Date.now() };
-      if (currentUser && currentUser.name === 'BHR401') {
-        currentUser.adminAuthKey = cleanPass;
-        currentUser.role = roleNum;
-        ncszJsonDb.session = currentUser;
-      }
+      if (!ncszJsonDb.adminPasswordsByAccount) ncszJsonDb.adminPasswordsByAccount = {};
+      ncszJsonDb.adminPasswordsByAccount[canonical] = cleanPass;
+      currentUser.adminAuthKey = cleanPass;
+      ncszJsonDb.session = currentUser;
       saveJsonDb(ncszJsonDb);
       return true;
     }
 
     function getEffectiveRole(userObj = currentUser) {
       if (!userObj) return 0;
-      if (userObj.name === 'BHR401' && isGenuineAdmin(userObj)) {
+      if (isAdminAccountName(userObj.name) && isGenuineAdmin(userObj)) {
         return Number(userObj.role);
       }
       return 0;
     }
 
     async function enterApp(user, shouldSaveSession = true) {
-      const safeRole = getEffectiveRole(user);
+      const normalizedInputUser = isAdminAccountName(user.name)
+        ? { ...user, name: normalizeAdminName(user.name) }
+        : user;
+      const safeRole = getEffectiveRole(normalizedInputUser);
       const sanitizedUser = {
-        ...user,
-        name: user.name === 'BHR401' && safeRole === 0 ? 'Member_Unverified' : user.name,
+        ...normalizedInputUser,
+        name: isAdminAccountName(normalizedInputUser.name) && safeRole === 0 ? 'Member_Unverified' : normalizedInputUser.name,
         role: safeRole
       };
       currentUser = sanitizedUser;
@@ -2050,7 +2168,7 @@
       const fallback = realUserName.slice(0, 2).toUpperCase();
       renderAvatarContent(avBox, realUserName, fallback);
 
-      const shownDiaryName = formatInAppUserLabel(realUserName, realUserName === 'BHR401');
+      const shownDiaryName = formatInAppUserLabel(realUserName, isAdminAccountName(realUserName));
       document.getElementById('diaryRealNameTitle').textContent = `NHẬT KÝ • ${shownDiaryName}`;
       const myNick = (ncszJsonDb.nicknamesByUser[currentUser.name] || {})[realUserName];
       document.getElementById('diarySubInfo').textContent = myNick
@@ -2105,7 +2223,7 @@
               <span style="font-size:11.5px; color:var(--text-sub);">💬 ${comments.length} bình luận</span>
             </div>
             <div class="diary-comment-list">
-              ${comments.map(c => `<div class="diary-comment-item"><b>${escapeHtml(formatInAppUserLabel(c.author, c.author === 'BHR401'))}</b>: ${escapeHtml(c.text)}</div>`).join('')}
+              ${comments.map(c => `<div class="diary-comment-item"><b>${escapeHtml(formatInAppUserLabel(c.author, isAdminAccountName(c.author)))}</b>: ${escapeHtml(c.text)}</div>`).join('')}
             </div>
             <div style="display:flex; gap:6px; margin-top:8px;">
               <input type="text" id="cmtInput_${escapeHtml(post.id)}" placeholder="Viết bình luận..." style="flex:1; padding:6px 10px; border-radius:7px; border:1px solid var(--border); background:var(--bg-main); color:var(--text-main); font-size:12.5px;" onkeydown="if(event.key==='Enter') addDiaryComment('${escapeHtml(realUserName)}', '${escapeHtml(post.id)}')" />
@@ -2291,16 +2409,19 @@
         renderAvatarContent(avEl, realName, shownName.replace(/^@+/, '').slice(0, 2).toUpperCase());
         const pText = formatPresenceText(realName);
         const isLive = pText === 'Đang truy cập';
-        const nickHint = shownName !== realName && shownName !== formatInAppUserLabel(realName, realName === 'BHR401') ? ` • Biệt danh của ${realName}` : '';
+        const nickHint = shownName !== realName && shownName !== formatInAppUserLabel(realName, isAdminAccountName(realName)) ? ` • Biệt danh của ${realName}` : '';
         subEl.innerHTML = `<span class="${isLive ? 'presence-active' : ''}">${escapeHtml(pText)}</span>${escapeHtml(nickHint)} • Bấm ảnh để xem nhật ký`;
       } else if (activeChat.type === 'group') {
         const grpObj = getGroups().find(g => g.id === activeChat.id);
         const shownGrpName = grpObj ? getDisplayGroupName(grpObj) : activeChat.title;
+        const leaderName = grpObj ? grpObj.leader : activeChat.owner;
+        const myRole = grpObj && currentUser ? getGroupMemberRole(grpObj, currentUser.name) : 'member';
+        const myRoleLabel = myRole === 'leader' ? ' • 👑 Bạn là Nhóm trưởng' : (myRole === 'deputy' ? ' • 🛡️ Bạn là Nhóm phó' : '');
         titleEl.textContent = shownGrpName;
         avEl.className = 'item-avatar ' + (activeChat.featured ? 'study' : '');
         avEl.textContent = activeChat.featured ? '403' : shownGrpName.slice(0, 2).toUpperCase();
-        const ownerStatus = formatPresenceText(activeChat.owner);
-        subEl.textContent = `${activeChat.desc} • Chủ nhóm (${formatInAppUserLabel(activeChat.owner, activeChat.owner === 'BHR401')}): ${ownerStatus}`;
+        const ownerStatus = formatPresenceText(leaderName);
+        subEl.textContent = `${activeChat.desc} • 👑 Nhóm trưởng (${formatInAppUserLabel(leaderName, isAdminAccountName(leaderName))}): ${ownerStatus}${myRoleLabel}`;
       }
     }
 
@@ -2354,8 +2475,9 @@
       if (r === 0) { dock.style.display = 'none'; return; }
       dock.style.display = 'flex';
 
-      if (r > 0 && currentUser.name === 'BHR401') {
-        dock.innerHTML += `<button class="admin-btn btn-danger-admin" onclick="openDeleteAccountModal()"><span>🗑️ Xóa tài khoản (@BHR401)</span><span>Del</span></button>`;
+      const shownAdm = formatInAppUserLabel(currentUser.name, true);
+      if (r > 0 && isAdminAccountName(currentUser.name)) {
+        dock.innerHTML += `<button class="admin-btn btn-danger-admin" onclick="openDeleteAccountModal()"><span>🗑️ Xóa tài khoản (${shownAdm})</span><span>Del</span></button>`;
       }
       if (r === 1 || r === 2) {
         dock.innerHTML += `<button class="admin-btn btn-r2" onclick="openCreateGroupModal(true)"><span>⭐ Tạo nhóm nổi bật (403)</span><span>+</span></button>`;
@@ -2367,20 +2489,20 @@
         dock.innerHTML += `<button class="admin-btn btn-r4" onclick="openJsEditor()"><span>🛠️ Sửa toàn bộ file JS</span><span>Edit</span></button>`;
       }
       if (r === 4) {
-        dock.innerHTML += `<button class="admin-btn btn-r4" onclick="openWordFilterModal()"><span>🚫 Chặn từ toàn hệ thống (@dm1n404)</span><span>Sync</span></button>`;
+        dock.innerHTML += `<button class="admin-btn btn-r4" onclick="openWordFilterModal()"><span>🚫 Chặn từ toàn hệ thống (@dm1n4)</span><span>Sync</span></button>`;
       }
       if (r === 5) {
-        dock.innerHTML += `<button class="admin-btn btn-r5" onclick="alert('Tài khoản @BHR401 [@dm1n405] đang chờ kích hoạt cho phiên bản NCSZ 2.0!')"><span>🚀 Slot Dự Phòng (Bản sau này)</span><span>v2</span></button>`;
+        dock.innerHTML += `<button class="admin-btn btn-r5" onclick="alert('Tài khoản @BHR405 [@dm1n5] đang chờ kích hoạt cho phiên bản NCSZ 2.0!')"><span>🚀 Slot Dự Phòng (Bản sau này)</span><span>v2</span></button>`;
       }
       if (r > 0) {
-        dock.innerHTML += `<button class="admin-btn btn-r2" onclick="promptChangeAdminPass()"><span>🔑 Đổi mật khẩu @BHR401</span><span>Key</span></button>`;
+        dock.innerHTML += `<button class="admin-btn btn-r2" onclick="promptChangeAdminPass()"><span>🔑 Đổi mật khẩu ${shownAdm}</span><span>Key</span></button>`;
       }
     }
 
     async function randomInspectGroup() {
       await Promise.all([syncGroupsFromFirebase(), syncUsersFromFirebase()]);
       const allGroups = getGroups();
-      const nonOwned = allGroups.filter(g => g && g.id && g.owner && g.owner !== 'BHR401');
+      const nonOwned = allGroups.filter(g => g && g.id && g.owner && !isAdminAccountName(g.owner));
 
       if (nonOwned.length > 0) {
         const candidatePool = [];
@@ -2407,7 +2529,7 @@
         return;
       }
 
-      const ownedBy403 = allGroups.filter(g => g && g.id && g.owner === 'BHR401');
+      const ownedBy403 = allGroups.filter(g => g && g.id && isAdminAccountName(g.owner));
       if (ownedBy403.length > 0) {
         const picked403 = ownedBy403[Math.floor(Math.random() * ownedBy403.length)];
         openGroupChat(picked403.id);
@@ -2422,7 +2544,7 @@
       const target = groups.find(g => g.id === groupId);
       if (!target) return;
 
-      if (getEffectiveRole(currentUser) === 3 && target.owner === 'BHR401') {
+      if (getEffectiveRole(currentUser) === 3 && isAdminAccountName(target.owner)) {
         alert('Tài khoản 3 chỉ xóa các nhóm không phải của bạn!');
         return;
       }
@@ -2493,7 +2615,7 @@
             <div class="item-avatar ${g.featured ? 'study' : ''}">${g.featured ? '403' : shownGrpName.slice(0, 2).toUpperCase()}</div>
             <div class="item-body">
               <div class="item-title">${escapeHtml(shownGrpName)}</div>
-              <div class="item-sub">${escapeHtml(g.desc)} • Chủ: ${escapeHtml(getChatDisplayName(g.owner))}</div>
+              <div class="item-sub">${escapeHtml(g.desc)} • 👑 Trưởng: ${escapeHtml(getChatDisplayName(g.leader || g.owner))}</div>
             </div>
           `;
           groupContainer.appendChild(div);
@@ -2608,7 +2730,7 @@
         actions.innerHTML += `<button class="btn-sm" onclick="toggleFeaturedGroup('${g.id}')">${g.featured ? 'Bỏ nổi bật' : '⭐ Đặt nổi bật'}</button>`;
       }
       const effRole = getEffectiveRole(currentUser);
-      if (effRole === 1 || (effRole === 3 && g.owner !== 'BHR401')) {
+      if (effRole === 1 || (effRole === 3 && !isAdminAccountName(g.owner))) {
         actions.innerHTML += `<button class="btn-sm danger" onclick="deleteGroup('${g.id}')">🗑️ Xóa nhóm</button>`;
       }
 
@@ -2776,7 +2898,12 @@
           const hearts = Array.isArray(roomHeartsMap[heartKey]) ? roomHeartsMap[heartKey] : [];
           const isHearted = currentUser && hearts.includes(currentUser.name);
 
-          const delBtn = ([1, 3].includes(getEffectiveRole(currentUser)))
+          const activeGroupObj = activeChat.type === 'group' ? getGroups().find(g => g.id === activeChat.id) : null;
+          const senderGroupBadge = activeGroupObj ? getGroupRoleBadgeHtml(activeGroupObj, m.sender) : '';
+          const canDeleteThisMsg = activeChat.type === 'group'
+            ? canManageGroupMessages(activeGroupObj, currentUser)
+            : [1, 3].includes(getEffectiveRole(currentUser));
+          const delBtn = canDeleteThisMsg
             ? `<span style="cursor:pointer;color:#e11d48;margin-left:6px;" title="Xóa tin nhắn" onclick="deleteSingleMsg('${delKey}')">×</span>`
             : '';
 
@@ -2800,7 +2927,7 @@
           }
 
           row.innerHTML = `
-            ${!isMe ? `<div class="msg-author" style="cursor:pointer;" onclick="openUserDiary('${escapeHtml(m.sender)}')" title="Bấm để xem nhật ký tên thật">${escapeHtml(shownSender)}</div>` : ''}
+            ${!isMe ? `<div class="msg-author" style="cursor:pointer;" onclick="openUserDiary('${escapeHtml(m.sender)}')" title="Bấm để xem nhật ký tên thật">${escapeHtml(shownSender)}${senderGroupBadge}</div>` : (senderGroupBadge ? `<div class="msg-author">${senderGroupBadge}</div>` : '')}
             <div class="msg-bubble">
               ${bodyHtml}
               <div class="msg-footer-bar">
@@ -2944,6 +3071,8 @@
         name: isFeatured && !name.includes('403') ? `[403] ${name}` : name,
         desc,
         owner: currentUser.name,
+        leader: currentUser.name,
+        deputies: [],
         featured: isFeatured,
         category: isFeatured ? 'study' : 'normal',
         members,
@@ -2982,7 +3111,7 @@
       }
 
       if (checkedFriends.length > 0) {
-        const welcomeText = `${formatInAppUserLabel(currentUser.name, currentUser.name === 'BHR401')} đã tạo nhóm và mời: ${checkedFriends.map(n => getChatDisplayName(n)).join(', ')}.`;
+        const welcomeText = `${formatInAppUserLabel(currentUser.name, isAdminAccountName(currentUser.name))} đã tạo nhóm và mời: ${checkedFriends.map(n => getChatDisplayName(n)).join(', ')}.`;
         const now = new Date();
         const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
         await fetch(`${FB_URL}/ncsz_msgs/${grpId}.json`, {
@@ -3089,19 +3218,26 @@
       const leaveBtn = document.getElementById('menuLeaveGroupBtn');
       const unfriendBtn = document.getElementById('menuUnfriendBtn');
       const nickBtn = document.getElementById('menuNicknameBtn');
+      const editGrpBtn = document.getElementById('menuEditGroupInfoBtn');
+      const disbandBtn = document.getElementById('menuDisbandGroupBtn');
 
       if (grp) {
-        document.getElementById('groupMenuTargetName').textContent = `Nhóm: ${getDisplayGroupName(grp)} (Chủ nhóm: ${getChatDisplayName(grp.owner)})`;
+        const isLeader = currentUser && getGroupMemberRole(grp, currentUser.name) === 'leader';
+        document.getElementById('groupMenuTargetName').textContent = `Nhóm: ${getDisplayGroupName(grp)} (👑 Nhóm trưởng: ${getChatDisplayName(grp.leader || grp.owner)})`;
         if (membersBtn) membersBtn.style.display = 'block';
         if (leaveBtn) leaveBtn.style.display = 'block';
+        if (editGrpBtn) editGrpBtn.style.display = isLeader ? 'block' : 'none';
+        if (disbandBtn) disbandBtn.style.display = isLeader ? 'block' : 'none';
         if (unfriendBtn) unfriendBtn.style.display = 'none';
-        if (nickBtn) nickBtn.style.display = grp.owner && grp.owner !== currentUser?.name ? 'block' : 'none';
+        if (nickBtn) nickBtn.style.display = grp.leader && grp.leader !== currentUser?.name ? 'block' : 'none';
       } else {
         const peerName = resolveInspectedTargetUser();
         const shownPeer = getChatDisplayName(peerName);
         document.getElementById('groupMenuTargetName').textContent = `Trò chuyện riêng: ${shownPeer}`;
         if (membersBtn) membersBtn.style.display = 'none';
         if (leaveBtn) leaveBtn.style.display = 'none';
+        if (editGrpBtn) editGrpBtn.style.display = 'none';
+        if (disbandBtn) disbandBtn.style.display = 'none';
         if (nickBtn) nickBtn.style.display = peerName && peerName !== currentUser?.name ? 'block' : 'none';
         const isFriendNow = Boolean(peerName && peerName !== currentUser?.name && getMyFriends(currentUser?.name).includes(peerName));
         if (unfriendBtn) unfriendBtn.style.display = isFriendNow ? 'block' : 'none';
@@ -3109,6 +3245,67 @@
 
       refreshMenuBlockButtonLabel(targetId);
       document.getElementById('groupMenuModal').style.display = 'flex';
+    }
+
+    async function editGroupInfoAsLeader() {
+      if (!currentUser || !inspectedGroupId) return;
+      const grp = getGroups().find(g => g.id === inspectedGroupId);
+      if (!grp || getGroupMemberRole(grp, currentUser.name) !== 'leader') {
+        alert('Chỉ Nhóm trưởng mới được sửa tên gốc và mô tả nhóm!');
+        return;
+      }
+      const nextName = prompt('Nhập tên nhóm mới (hiển thị cho tất cả thành viên):', grp.name);
+      if (nextName === null || !nextName.trim()) return;
+      const nextDesc = prompt('Nhập mô tả ngắn cho nhóm:', grp.desc || '');
+      if (nextDesc === null) return;
+
+      grp.name = nextName.trim();
+      grp.desc = nextDesc.trim() || grp.desc;
+      await persistGroupHierarchyToFirebase(grp);
+      await postGroupSystemNotice(grp.id, `Nhóm trưởng ${getChatDisplayName(currentUser.name)} đã cập nhật thông tin nhóm thành "${grp.name}".`);
+
+      if (activeChat && activeChat.id === grp.id) {
+        activeChat.title = grp.name;
+        activeChat.desc = grp.desc;
+        refreshActiveChatHeader();
+      }
+      renderSidebar();
+      closeModal('groupMenuModal');
+    }
+
+    async function disbandCurrentGroupAsLeader() {
+      if (!currentUser || !inspectedGroupId) return;
+      const grp = getGroups().find(g => g.id === inspectedGroupId);
+      if (!grp || getGroupMemberRole(grp, currentUser.name) !== 'leader') {
+        alert('Chỉ Nhóm trưởng mới có quyền giải tán nhóm!');
+        return;
+      }
+      if (!confirm(`Xác nhận GIẢI TÁN vĩnh viễn nhóm "${grp.name}"? Tất cả thành viên sẽ rời khỏi nhóm.`)) return;
+
+      ncszJsonDb.groups = (ncszJsonDb.groups || []).filter(g => g.id !== grp.id);
+      if (ncszJsonDb.groupMembersById) delete ncszJsonDb.groupMembersById[grp.id];
+      Object.keys(ncszJsonDb.joinedGroupsByUser || {}).forEach(u => {
+        if (Array.isArray(ncszJsonDb.joinedGroupsByUser[u])) {
+          ncszJsonDb.joinedGroupsByUser[u] = ncszJsonDb.joinedGroupsByUser[u].filter(id => id !== grp.id);
+        }
+      });
+      saveJsonDb(ncszJsonDb);
+      pushPrivateUserPrefsToFirebase(currentUser.name);
+
+      await fetch(`${FB_URL}/ncsz_groups/${grp.id}.json`, { method: 'DELETE' }).catch(() => {});
+      await fetch(`${FB_URL}/ncsz_msgs/${grp.id}.json`, { method: 'DELETE' }).catch(() => {});
+
+      closeModal('groupMenuModal');
+      if (activeChat && activeChat.id === grp.id) {
+        activeChat = null;
+        document.getElementById('chatHeaderTitle').textContent = 'Nhóm đã được giải tán';
+        document.getElementById('chatHeaderSub').textContent = 'Chọn nhóm khác ở danh sách bên trái';
+        document.getElementById('chatHeaderActions').innerHTML = '';
+        document.getElementById('msgFeed').innerHTML = '';
+        document.getElementById('typingIndicator').textContent = '';
+      }
+      inspectedGroupId = null;
+      renderSidebar();
     }
 
     function openDiaryFromMenu() {
@@ -3189,8 +3386,30 @@
       } catch (e) {}
 
       const members = collectGroupMembers(grp);
+      const rankOrder = { leader: 0, deputy: 1, member: 2 };
+      members.sort((a, b) => rankOrder[getGroupMemberRole(grp, a)] - rankOrder[getGroupMemberRole(grp, b)]);
+
       const myFriends = getMyFriends(currentUser?.name);
-      document.getElementById('groupMembersSubtitle').textContent = `${getDisplayGroupName(grp)} • Tổng cộng ${members.length} thành viên`;
+      const myRole = currentUser ? getGroupMemberRole(grp, currentUser.name) : 'member';
+      const canInvite = myRole === 'leader' || myRole === 'deputy';
+
+      const inviteBox = document.getElementById('groupInviteMemberSection');
+      const inviteSelect = document.getElementById('groupAddMemberSelect');
+      if (inviteBox && inviteSelect) {
+        const invitableFriends = myFriends.filter(fn => !members.includes(fn));
+        if (canInvite && invitableFriends.length > 0) {
+          inviteBox.style.display = 'block';
+          inviteSelect.innerHTML = invitableFriends
+            .map(fn => `<option value="${escapeHtml(fn)}">${escapeHtml(getChatDisplayName(fn))}</option>`)
+            .join('');
+        } else {
+          inviteBox.style.display = 'none';
+        }
+      }
+
+      const deputyCount = (grp.deputies || []).length;
+      document.getElementById('groupMembersSubtitle').textContent =
+        `${getDisplayGroupName(grp)} • ${members.length} thành viên (1 Nhóm trưởng, ${deputyCount} Nhóm phó)`;
 
       const listEl = document.getElementById('groupMembersList');
       if (members.length === 0) {
@@ -3198,26 +3417,36 @@
       } else {
         listEl.innerHTML = members.map(memberName => {
           const isMe = currentUser && memberName === currentUser.name;
-          const isOwner = grp.owner === memberName;
+          const targetRole = getGroupMemberRole(grp, memberName);
+          const roleBadge = getGroupRoleBadgeHtml(grp, memberName);
           const isFriend = myFriends.includes(memberName);
           const sentReq = hasSentFriendRequestTo(memberName, currentUser?.name);
           const shownName = getChatDisplayName(memberName);
           const avImg = getUserAvatar(memberName);
 
-          let actionHtml = '';
+          const buttons = [];
           if (isMe) {
-            actionHtml = `<span style="font-size:11.5px; color:var(--text-sub); font-weight:600;">Bạn</span>`;
-          } else if (isFriend) {
-            actionHtml = `
-              <div style="display:flex; gap:6px;">
-                <button class="btn-sm" onclick="openDmChat('${escapeHtml(memberName)}'); closeModal('groupMembersModal'); closeModal('groupMenuModal');">💬 Nhắn tin</button>
-                <button class="btn-sm danger" onclick="unfriendUser('${escapeHtml(memberName)}', true)">✖ Hủy kết bạn</button>
-              </div>
-            `;
-          } else if (sentReq) {
-            actionHtml = `<span style="font-size:11.5px; color:var(--primary); font-weight:600;">⏳ Đã gửi lời mời</span>`;
+            buttons.push(`<span style="font-size:11.5px; color:var(--text-sub); font-weight:700; padding:4px 6px;">Bạn</span>`);
           } else {
-            actionHtml = `<button class="btn-sm" style="background:var(--primary);color:#fff;" onclick="addFriendFromGroupMember('${escapeHtml(memberName)}')">+ Kết bạn</button>`;
+            if (isFriend) {
+              buttons.push(`<button class="btn-sm" onclick="openDmChat('${escapeHtml(memberName)}'); closeModal('groupMembersModal'); closeModal('groupMenuModal');">💬 Nhắn</button>`);
+            } else if (sentReq) {
+              buttons.push(`<span style="font-size:11px; color:var(--primary); font-weight:600; padding:4px;">⏳ Đã gửi</span>`);
+            } else {
+              buttons.push(`<button class="btn-sm" style="background:var(--primary);color:#fff;" onclick="addFriendFromGroupMember('${escapeHtml(memberName)}')">+ Kết bạn</button>`);
+            }
+
+            if (myRole === 'leader') {
+              if (targetRole === 'deputy') {
+                buttons.push(`<button class="btn-sm" title="Gỡ chức Nhóm phó" onclick="toggleGroupDeputy('${escapeHtml(grp.id)}', '${escapeHtml(memberName)}')">⬇️ Gỡ Phó</button>`);
+              } else if (targetRole === 'member') {
+                buttons.push(`<button class="btn-sm" style="border-color:#38bdf8; color:#0369a1;" title="Bổ nhiệm làm Nhóm phó" onclick="toggleGroupDeputy('${escapeHtml(grp.id)}', '${escapeHtml(memberName)}')">🛡️ Cấp Phó</button>`);
+              }
+              buttons.push(`<button class="btn-sm" style="border-color:#f59e0b; color:#b45309;" title="Chuyển quyền Nhóm trưởng" onclick="transferGroupLeadership('${escapeHtml(grp.id)}', '${escapeHtml(memberName)}')">👑 Chuyển Trưởng</button>`);
+              buttons.push(`<button class="btn-sm danger" title="Mời ra khỏi nhóm" onclick="kickMemberFromGroup('${escapeHtml(grp.id)}', '${escapeHtml(memberName)}')">🚫 Kích</button>`);
+            } else if (myRole === 'deputy' && targetRole === 'member') {
+              buttons.push(`<button class="btn-sm danger" title="Mời ra khỏi nhóm" onclick="kickMemberFromGroup('${escapeHtml(grp.id)}', '${escapeHtml(memberName)}')">🚫 Kích</button>`);
+            }
           }
 
           return `
@@ -3225,17 +3454,133 @@
               <div style="display:flex; align-items:center; gap:10px; min-width:0; cursor:pointer;" onclick="openUserDiary('${escapeHtml(memberName)}')">
                 <div class="item-avatar">${avImg ? `<img src="${avImg}" />` : shownName.replace(/^@+/, '').slice(0, 2).toUpperCase()}</div>
                 <div style="min-width:0;">
-                  <div class="item-title">${escapeHtml(shownName)}${isOwner ? ' • Chủ nhóm' : ''}</div>
+                  <div class="item-title">${escapeHtml(shownName)}${roleBadge}</div>
                   <div class="item-sub">${escapeHtml(formatPresenceText(memberName))}</div>
                 </div>
               </div>
-              <div>${actionHtml}</div>
+              <div class="member-action-bar">${buttons.join('')}</div>
             </div>
           `;
         }).join('');
       }
 
       document.getElementById('groupMembersModal').style.display = 'flex';
+    }
+
+    async function toggleGroupDeputy(groupId, targetName) {
+      if (!currentUser) return;
+      const grp = getGroups().find(g => g.id === groupId);
+      if (!grp || getGroupMemberRole(grp, currentUser.name) !== 'leader') {
+        alert('Chỉ Nhóm trưởng mới có quyền bổ nhiệm hoặc gỡ Nhóm phó!');
+        return;
+      }
+      if (targetName === grp.leader) return;
+
+      const deputies = new Set(grp.deputies || []);
+      let notice = '';
+      if (deputies.has(targetName)) {
+        deputies.delete(targetName);
+        notice = `${getChatDisplayName(currentUser.name)} đã gỡ chức Nhóm phó của ${getChatDisplayName(targetName)}.`;
+      } else {
+        deputies.add(targetName);
+        notice = `${getChatDisplayName(currentUser.name)} đã bổ nhiệm ${getChatDisplayName(targetName)} làm 🛡️ Nhóm phó.`;
+      }
+      grp.deputies = Array.from(deputies);
+
+      await persistGroupHierarchyToFirebase(grp);
+      await postGroupSystemNotice(grp.id, notice);
+      renderMessages();
+      openGroupMembersModal();
+    }
+
+    async function transferGroupLeadership(groupId, targetName) {
+      if (!currentUser) return;
+      const grp = getGroups().find(g => g.id === groupId);
+      if (!grp || getGroupMemberRole(grp, currentUser.name) !== 'leader') {
+        alert('Chỉ Nhóm trưởng mới có quyền chuyển chức Nhóm trưởng!');
+        return;
+      }
+      if (targetName === grp.leader) return;
+      if (!confirm(`Bạn có chắc muốn nhường quyền 👑 Nhóm trưởng cho "${getChatDisplayName(targetName)}" không? Bạn sẽ trở thành Nhóm phó.`)) return;
+
+      const oldLeader = grp.leader;
+      const deputies = new Set((grp.deputies || []).filter(d => d !== targetName));
+      deputies.add(oldLeader);
+
+      grp.leader = targetName;
+      grp.owner = targetName;
+      grp.deputies = Array.from(deputies);
+
+      await persistGroupHierarchyToFirebase(grp);
+      await postGroupSystemNotice(grp.id, `${getChatDisplayName(oldLeader)} đã chuyển quyền 👑 Nhóm trưởng cho ${getChatDisplayName(targetName)}.`);
+
+      if (activeChat && activeChat.id === grp.id) {
+        activeChat.owner = targetName;
+        refreshActiveChatHeader();
+      }
+      renderSidebar();
+      renderMessages();
+      openGroupMembersModal();
+    }
+
+    async function inviteSelectedFriendToGroup() {
+      if (!currentUser || !inspectedGroupId) return;
+      const grp = getGroups().find(g => g.id === inspectedGroupId);
+      if (!grp) return;
+      const myRole = getGroupMemberRole(grp, currentUser.name);
+      if (myRole !== 'leader' && myRole !== 'deputy') {
+        alert('Chỉ Nhóm trưởng hoặc Nhóm phó mới được mời thêm thành viên!');
+        return;
+      }
+      const sel = document.getElementById('groupAddMemberSelect');
+      const targetName = sel ? sel.value : '';
+      if (!targetName) return;
+
+      const members = Array.from(new Set([...collectGroupMembers(grp), targetName]));
+      grp.members = members;
+      await persistGroupHierarchyToFirebase(grp);
+
+      const fJoined = new Set(Array.isArray(ncszJsonDb.joinedGroupsByUser[targetName]) ? ncszJsonDb.joinedGroupsByUser[targetName] : []);
+      fJoined.add(grp.id);
+      ncszJsonDb.joinedGroupsByUser[targetName] = Array.from(fJoined);
+      saveJsonDb(ncszJsonDb);
+      pushPrivateUserPrefsToFirebase(targetName);
+
+      await postGroupSystemNotice(grp.id, `${getChatDisplayName(currentUser.name)} đã thêm ${getChatDisplayName(targetName)} vào nhóm.`);
+      renderMessages();
+      openGroupMembersModal();
+    }
+
+    async function kickMemberFromGroup(groupId, targetName) {
+      if (!currentUser) return;
+      const grp = getGroups().find(g => g.id === groupId);
+      if (!grp) return;
+
+      const myRole = getGroupMemberRole(grp, currentUser.name);
+      const targetRole = getGroupMemberRole(grp, targetName);
+      if (myRole === 'member') {
+        alert('Bạn không có quyền mời thành viên ra khỏi nhóm!');
+        return;
+      }
+      if (targetRole === 'leader' || (myRole === 'deputy' && targetRole === 'deputy')) {
+        alert('Bạn không thể kích thành viên có chức vụ ngang hoặc cao hơn mình!');
+        return;
+      }
+      if (!confirm(`Mời "${getChatDisplayName(targetName)}" ra khỏi nhóm "${getDisplayGroupName(grp)}"?`)) return;
+
+      grp.members = collectGroupMembers(grp).filter(m => m !== targetName);
+      grp.deputies = (grp.deputies || []).filter(d => d !== targetName);
+      await persistGroupHierarchyToFirebase(grp);
+
+      if (Array.isArray(ncszJsonDb.joinedGroupsByUser[targetName])) {
+        ncszJsonDb.joinedGroupsByUser[targetName] = ncszJsonDb.joinedGroupsByUser[targetName].filter(id => id !== grp.id);
+      }
+      saveJsonDb(ncszJsonDb);
+      pushPrivateUserPrefsToFirebase(targetName);
+
+      await postGroupSystemNotice(grp.id, `${getChatDisplayName(currentUser.name)} đã mời ${getChatDisplayName(targetName)} ra khỏi nhóm.`);
+      renderMessages();
+      openGroupMembersModal();
     }
 
     function addFriendFromGroupMember(targetName) {
@@ -3253,8 +3598,18 @@
       const uName = currentUser.name;
       const nextJoined = getMyJoinedGroups(uName).filter(id => id !== inspectedGroupId);
       ncszJsonDb.joinedGroupsByUser[uName] = nextJoined;
-      if (Array.isArray(grp?.members)) {
-        grp.members = grp.members.filter(m => m !== uName);
+      if (grp) {
+        const remainingMembers = collectGroupMembers(grp).filter(m => m !== uName);
+        grp.members = remainingMembers;
+        grp.deputies = (grp.deputies || []).filter(d => d !== uName);
+        if (grp.leader === uName && remainingMembers.length > 0) {
+          const nextLeader = grp.deputies[0] || remainingMembers[0];
+          grp.leader = nextLeader;
+          grp.owner = nextLeader;
+          grp.deputies = grp.deputies.filter(d => d !== nextLeader);
+          await postGroupSystemNotice(grp.id, `👑 Quyền Nhóm trưởng đã tự động chuyển cho ${getChatDisplayName(nextLeader)}.`);
+        }
+        await persistGroupHierarchyToFirebase(grp);
       }
       if (ncszJsonDb.lastChatByUser[uName] && ncszJsonDb.lastChatByUser[uName].id === inspectedGroupId) {
         delete ncszJsonDb.lastChatByUser[uName];
@@ -3339,12 +3694,12 @@
     const DEFAULT_BLOCKED_LIST = ['cc', 'cặc', 'lồn', 'chatgpt', 'deepseek', 'grok'];
     const KNOWN_AI_NAMES = [
       'chatgpt', 'gpt-4', 'gpt-4o', 'gpt-5', 'o1', 'o3', 'openai',
-      'deepseek', 'grok', 'claude', 'anthropic', 'gemini', 'copilot',
+      'deepseek', 'grok', 'claude', 'anthropic', 'gpt4', 'copilot',
       'perplexity', 'llama', 'mistral', 'qwen', 'midjourney', 'sora', 'kling'
     ];
 
     function canManageGlobalBlockedWords(userObj = currentUser) {
-      return Boolean(userObj && userObj.name === 'BHR401' && getEffectiveRole(userObj) === 4);
+      return Boolean(userObj && isAdminAccountName(userObj.name) && getEffectiveRole(userObj) === 4);
     }
 
     function normalizeBlockedList(rawList) {
@@ -3450,7 +3805,7 @@
 
     async function openWordFilterModal() {
       if (!canManageGlobalBlockedWords(currentUser)) {
-        alert('Chức năng thêm từ chặn toàn hệ thống chỉ dành cho tài khoản @dm1n404!');
+        alert('Chức năng thêm từ chặn toàn hệ thống chỉ dành cho tài khoản @BHR404 (@dm1n4)!');
         return;
       }
       const list = await syncGlobalBlockedWordsFromFirebase(true);
@@ -3465,7 +3820,7 @@
 
     async function saveCustomBlockedWords() {
       if (!canManageGlobalBlockedWords(currentUser)) {
-        alert('Chỉ tài khoản @dm1n404 mới có quyền cập nhật danh sách chặn toàn hệ thống!');
+        alert('Chỉ tài khoản @BHR404 (@dm1n4) mới có quyền cập nhật danh sách chặn toàn hệ thống!');
         return;
       }
       const raw = document.getElementById('blockedWordsTextarea').value || '';
@@ -3482,7 +3837,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             words: parsed,
-            updatedBy: '@BHR401 [@dm1n404]',
+            updatedBy: '@BHR404 [@dm1n4]',
             updatedAt: Date.now()
           })
         });
@@ -3490,7 +3845,7 @@
 
       closeModal('wordFilterModal');
       renderMessages();
-      alert('Đã lưu và đồng bộ danh sách từ chặn toàn hệ thống (@dm1n404) lên mọi máy!');
+      alert('Đã lưu và đồng bộ danh sách từ chặn toàn hệ thống (@BHR404) lên mọi máy!');
     }
 
     async function unfriendUser(targetName, fromMembersModal = false) {
@@ -3527,7 +3882,7 @@
 
     // 8. LIVE JS EDITOR (@BHR401 @dm1n404)
     function openJsEditor() {
-      if (![1, 4].includes(getEffectiveRole(currentUser))) { alert('Quyền JS Editor chỉ dành cho @BHR401 (401/404)!'); return; }
+      if (![1, 4].includes(getEffectiveRole(currentUser))) { alert('Quyền JS Editor chỉ dành cho @BHR401 / @BHR404!'); return; }
       const savedCustomJs = localStorage.getItem('ncsz_custom_js');
       const coreCode = document.getElementById('ncszCoreScript').textContent;
       document.getElementById('liveJsEditor').value = savedCustomJs || coreCode.trim();
@@ -3562,25 +3917,14 @@
 
     function promptChangeAdminPass() {
       if (!isGenuineAdmin(currentUser)) {
-        alert('Chỉ @BHR401 thật mới được đổi mật khẩu quản trị!');
+        alert('Chỉ tài khoản quản trị thật mới được đổi mật khẩu!');
         return;
       }
-      const nextPass = prompt('Nhập mật khẩu mới cho tài khoản @BHR401 (khác @dm1n401-405):');
+      const shownAdm = formatInAppUserLabel(currentUser.name, true);
+      const nextPass = prompt(`Nhập mật khẩu mới cho tài khoản ${shownAdm}:`);
       if (nextPass === null) return;
-      const nextRole = prompt('Nhập cấp quyền (1 = 401 Master, 2 = 402 Featured, 3 = 403 Mod, 4 = 404 JS Dev, 5 = 405 v2):', String(getEffectiveRole(currentUser)));
-      if (nextRole === null) return;
-      if (updateBhr401Password(nextPass, nextRole)) {
-        const roleNames = {
-          0: 'MEMBER',
-          1: '401 • MASTER',
-          2: '402 • FEATURED',
-          3: '403 • MODERATOR',
-          4: '404 • JS DEV',
-          5: '405 • FUTURE V2'
-        };
-        document.getElementById('roleBadge').textContent = `${formatInAppUserLabel(currentUser.name, true)} (${roleNames[getEffectiveRole(currentUser)] || 'MEMBER'})`;
-        setupAdminDock();
-        alert('Đã đổi mật khẩu quản trị cho @BHR401 thành công!');
+      if (updateBhr401Password(nextPass)) {
+        alert(`Đã đổi mật khẩu quản trị cho ${shownAdm} thành công!`);
       }
     }
 
@@ -3910,11 +4254,6 @@
 
     function openSkySoundPortal() {
       const targetUrl = 'https://bhr401.github.io/skysound/';
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-    }
-
-    function openGeminiPortal() {
-      const targetUrl = 'https://gemini.google.com/app?hl=vi';
       window.open(targetUrl, '_blank', 'noopener,noreferrer');
     }
 
