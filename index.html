@@ -88,7 +88,6 @@
     }
     .gg-verify-box.ok { background: #dcfce7; color: #166534; border-color: #22c55e; border-style: solid; }
 
-
     .human-gate-overlay {
       position: fixed;
       inset: 0;
@@ -197,7 +196,7 @@
     .role-pill {
       font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 6px;
       background: var(--primary-light); color: var(--primary); font-family: monospace;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 205px;
     }
     .search-input {
       width: 100%; padding: 8px 12px; border-radius: 8px;
@@ -225,7 +224,6 @@
     .list-item.active { background: var(--primary-light); }
     body.dark .list-item.active { background: rgba(0, 104, 255, 0.25); }
 
-    /* Friend request cards below BẠN BÈ */
     .friend-req-card {
       margin: 6px 14px 8px;
       padding: 10px 12px;
@@ -327,6 +325,7 @@
     .btn-r3 { background: #ffe4e6; color: #be123c; }
     .btn-r4 { background: #fef3c7; color: #b45309; }
     .btn-r5 { background: #f3e8ff; color: #7e22ce; }
+    .btn-danger-admin { background: #fee2e2; color: #b91c1c; }
 
     /* Chat Area */
     .chat-panel { flex: 1; display: flex; flex-direction: column; background: var(--bg-chat); min-width: 0; position: relative; }
@@ -344,7 +343,6 @@
     }
     .btn-sm:hover { border-color: var(--primary); color: var(--primary); }
     .btn-sm.danger { border-color: #fecdd3; background: #fff1f2; color: #e11d48; }
-
 
     .call-panel {
       display: none;
@@ -529,7 +527,7 @@
       <div id="loginForm">
         <div class="auth-group">
           <label>Tên tài khoản</label>
-          <input type="text" id="loginName" placeholder="Nhập tên..." onkeydown="if(event.key==='Enter') handleLogin()" />
+          <input type="text" id="loginName" placeholder="Nhập tên (ví dụ: BHR401)..." onkeydown="if(event.key==='Enter') handleLogin()" />
         </div>
         <div class="auth-group">
           <label>Mật khẩu</label>
@@ -614,7 +612,7 @@
 
       <div class="sidebar-scroll">
         <div class="section-header">
-          <span id="groupSectionLabel">⭐ Nhóm Nổi Bật (403) & Đã Vào</span>
+          <span id="groupSectionLabel">⭐ Nhóm Nổi Bật (403) &amp; Đã Vào</span>
           <button class="mini-add-btn" onclick="openCreateGroupModal()">+ Nhóm</button>
         </div>
         <div id="groupListContainer"></div>
@@ -647,7 +645,7 @@
           <div class="item-avatar study" id="chatHeaderAvatar" title="Bấm để xem Nhật ký" onclick="handleHeaderAvatarClick()">403</div>
           <div>
             <div class="chat-top-title" id="chatHeaderTitle">Chọn một nhóm để bắt đầu</div>
-            <div class="chat-top-sub" id="chatHeaderSub">Hệ thống học tập & kết nối NCSZ</div>
+            <div class="chat-top-sub" id="chatHeaderSub">Hệ thống học tập &amp; kết nối NCSZ</div>
           </div>
         </div>
         <div class="chat-top-actions" id="chatHeaderActions"></div>
@@ -685,7 +683,7 @@
 
       <div class="chat-composer">
         <input type="file" id="filePicker" style="display: none;" onchange="handleFileSelect(event)" />
-        <button class="btn-attach" title="Chọn & gửi file bất kỳ (ảnh, code, tài liệu...)" onclick="document.getElementById('filePicker').click()">📎 File</button>
+        <button class="btn-attach" title="Chọn &amp; gửi file bất kỳ (ảnh, code, tài liệu...)" onclick="document.getElementById('filePicker').click()">📎 File</button>
         <input type="text" id="msgInput" placeholder="Nhập tin nhắn hoặc chọn file bên trái..." oninput="notifyTyping()" onkeydown="if(event.key==='Enter') sendMsg()" />
         <button class="btn-send" onclick="sendMsg()">Gửi</button>
       </div>
@@ -718,6 +716,27 @@
       <div class="modal-footer">
         <button class="btn-sm" onclick="closeModal('createGroupModal')">Hủy</button>
         <button class="btn-sm" style="background:var(--primary);color:#fff;" onclick="confirmCreateGroup()">Tạo nhóm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Quản Lý & Xóa Tài Khoản (Dành cho @BHR401) -->
+  <div class="modal-bg" id="deleteAccountModal">
+    <div class="modal-card" style="max-width: 480px;">
+      <h3>// @BHR401 — QUẢN LÝ &amp; XÓA TÀI KHOẢN</h3>
+      <p style="font-size:12.5px; color:var(--text-sub); margin-bottom:10px;">
+        Xóa tài khoản sẽ xóa cả trên <b>Firebase Realtime Database</b> và dữ liệu local của trình duyệt hiện tại.
+      </p>
+      <div class="auth-group">
+        <label>Nhập tên tài khoản cần xóa hoặc chọn nhanh bên dưới</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="deleteTargetNameInput" placeholder="Tên tài khoản (không phải BHR401)..." onkeydown="if(event.key==='Enter') submitDeleteAccountFromModal()" />
+          <button class="btn-sm danger" onclick="submitDeleteAccountFromModal()">Xóa</button>
+        </div>
+      </div>
+      <div id="adminAccountListContainer" style="display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto; margin-top:10px;"></div>
+      <div class="modal-footer">
+        <button class="btn-sm" onclick="closeModal('deleteAccountModal')">Đóng</button>
       </div>
     </div>
   </div>
@@ -774,9 +793,9 @@
   <!-- Modal Báo Cáo Nhóm Cho BHR401 -->
   <div class="modal-bg" id="groupReportModal">
     <div class="modal-card" style="max-width: 460px;">
-      <h3>// BÁO CÁO NHÓM KHÔNG AN TOÀN -> BHR401</h3>
+      <h3>// BÁO CÁO NHÓM KHÔNG AN TOÀN -&gt; @BHR401</h3>
       <p style="font-size:12.5px; color:var(--text-sub); margin-bottom:10px;">
-        Gửi báo cáo trực tiếp tới <b>BHR401</b> nếu nhóm có nội dung không an toàn hoặc vi phạm.
+        Gửi báo cáo trực tiếp tới <b>@BHR401</b> nếu nhóm có nội dung không an toàn hoặc vi phạm.
       </p>
       <div class="auth-group">
         <label>Lý do báo cáo</label>
@@ -784,7 +803,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn-sm" onclick="closeModal('groupReportModal')">Hủy</button>
-        <button class="btn-sm danger" onclick="submitGroupReportToBhr401()">Gửi báo cáo cho BHR401</button>
+        <button class="btn-sm danger" onclick="submitGroupReportToBhr401()">Gửi báo cáo cho @BHR401</button>
       </div>
     </div>
   </div>
@@ -792,7 +811,7 @@
   <!-- Modal Chặn Từ / Ký Tự Của Tôi -->
   <div class="modal-bg" id="wordFilterModal">
     <div class="modal-card" style="max-width: 500px;">
-      <h3>// DANH SÁCH CHẶN TỪ & KÝ TỰ</h3>
+      <h3>// DANH SÁCH CHẶN TỪ &amp; KÝ TỰ</h3>
       <p style="font-size:12.5px; color:var(--text-sub); margin-bottom:10px;">
         Nhập danh sách từ hoặc ký tự bạn muốn chặn (cách nhau bằng dấu phẩy hoặc xuống dòng). Các từ AI ngoài danh sách sẽ tự động bị lọc bỏ.
       </p>
@@ -824,7 +843,6 @@
         <button class="btn-sm" onclick="closeModal('diaryModal')">Đóng</button>
       </div>
 
-      <!-- Chỉ chủ tài khoản mới được đăng ảnh đại diện mới vào nhật ký -->
       <div id="diaryOwnerComposer" style="display:none; margin-bottom:14px; padding:12px; border:1px solid var(--border); border-radius:10px;">
         <div style="font-size:12px; font-weight:700; color:var(--primary); margin-bottom:8px;">📸 Đăng hình đại diện lên nhật ký của bạn</div>
         <input type="file" id="diaryPhotoInput" accept="image/*" style="font-size:12px; margin-bottom:8px; display:block; width:100%;" />
@@ -840,15 +858,15 @@
 
   <div class="modal-bg" id="jsEditorModal">
     <div class="modal-card" style="max-width: 680px;">
-      <h3>// BHR401 [@dm1n404] — LIVE JS EDITOR</h3>
+      <h3>// @BHR401 [@dm1n404] — LIVE JS EDITOR</h3>
       <p style="font-size: 12px; color: var(--text-sub); margin-bottom: 8px;">
-        Chỉnh sửa hoặc viết thêm mã JavaScript bên dưới. Bấm <b>Lưu & Chạy JS</b> để áp dụng trực tiếp vào hệ thống NCSZ.
+        Chỉnh sửa hoặc viết thêm mã JavaScript bên dưới. Bấm <b>Lưu &amp; Chạy JS</b> để áp dụng trực tiếp vào hệ thống NCSZ.
       </p>
       <textarea class="code-editor" id="liveJsEditor"></textarea>
       <div class="modal-footer">
         <button class="btn-sm danger" onclick="resetCustomJs()">Khôi phục JS gốc</button>
         <button class="btn-sm" onclick="closeModal('jsEditorModal')">Đóng</button>
-        <button class="btn-sm" style="background:var(--primary);color:#fff;" onclick="applyLiveJs()">Lưu & Chạy JS</button>
+        <button class="btn-sm" style="background:var(--primary);color:#fff;" onclick="applyLiveJs()">Lưu &amp; Chạy JS</button>
       </div>
     </div>
   </div>
@@ -875,6 +893,7 @@
     const INITIAL_JSON_DB = {
       session: null,
       users: [...DEFAULT_USERS],
+      deletedUsers: [],
       groups: [...DEFAULT_GROUPS],
       groupMembersById: {},
       groupReportsById: {},
@@ -925,18 +944,40 @@
     let metaSyncTimer = null;
     let typingStopTimer = null;
 
+    // Hiển thị @BHR401 bên trong app để nhận diện admin, trong khi màn hình đăng nhập vẫn dùng tên BHR401
+    function formatInAppUserLabel(userName, isAdminAccount = false) {
+      if (!userName) return '';
+      if (userName === 'BHR401' || isAdminAccount) {
+        return userName.startsWith('@') ? userName : `@${userName}`;
+      }
+      return userName;
+    }
+
+    function isDeletedUserName(userName) {
+      if (!userName) return false;
+      const lower = String(userName).trim().toLowerCase();
+      const delList = Array.isArray(ncszJsonDb.deletedUsers) ? ncszJsonDb.deletedUsers : [];
+      return delList.some(d => String(d || '').toLowerCase() === lower);
+    }
+
     function getUsers() {
       const baseList = Array.isArray(ncszJsonDb.users) ? ncszJsonDb.users : [...DEFAULT_USERS];
-      const hasBhr = baseList.some(u => u && String(u.name).toLowerCase() === 'bhr401');
+      const filtered = baseList.filter(u => u && u.name && !isDeletedUserName(u.name));
+      const hasBhr = filtered.some(u => String(u.name).toLowerCase() === 'bhr401');
       if (!hasBhr) {
-        return [{ name: 'BHR401', birth: '401', gender: 'Admin', isSystemAdmin: true }, ...baseList];
+        return [{ name: 'BHR401', birth: '401', gender: 'Admin', isSystemAdmin: true }, ...filtered];
       }
-      return baseList;
+      return filtered;
     }
     function getGroups() { return ncszJsonDb.groups || [...DEFAULT_GROUPS]; }
 
     function getChatDisplayName(realName) {
       if (!currentUser || !realName) return realName || '';
+      if (realName === 'BHR401') {
+        const map = ncszJsonDb.nicknamesByUser[currentUser.name] || {};
+        if (map[realName] && map[realName].trim()) return map[realName].trim();
+        return formatInAppUserLabel('BHR401', true);
+      }
       const map = ncszJsonDb.nicknamesByUser[currentUser.name] || {};
       const baseName = (map[realName] && map[realName].trim()) ? map[realName].trim() : realName;
       if (realName !== 'BHR401' && /bhr401|admin\s*40[1-5]/i.test(baseName)) {
@@ -968,7 +1009,8 @@
 
     function getMyFriends(userName = currentUser?.name) {
       if (!userName) return [];
-      return Array.isArray(ncszJsonDb.friendsByUser[userName]) ? ncszJsonDb.friendsByUser[userName] : [];
+      const arr = Array.isArray(ncszJsonDb.friendsByUser[userName]) ? ncszJsonDb.friendsByUser[userName] : [];
+      return arr.filter(fn => fn && !isDeletedUserName(fn));
     }
 
     function getIncomingFriendRequests(userName = currentUser?.name) {
@@ -977,11 +1019,11 @@
         ncszJsonDb.friendRequestsByUser = {};
       }
       const list = ncszJsonDb.friendRequestsByUser[userName];
-      return Array.isArray(list) ? list.filter(r => r && r.from && r.from !== userName) : [];
+      return Array.isArray(list) ? list.filter(r => r && r.from && r.from !== userName && !isDeletedUserName(r.from)) : [];
     }
 
     function hasSentFriendRequestTo(targetName, senderName = currentUser?.name) {
-      if (!targetName || !senderName) return false;
+      if (!targetName || !senderName || isDeletedUserName(targetName)) return false;
       const targetReqs = Array.isArray(ncszJsonDb.friendRequestsByUser?.[targetName])
         ? ncszJsonDb.friendRequestsByUser[targetName]
         : [];
@@ -1022,7 +1064,7 @@
     }
 
     function recordFriendAndDm(targetName, openImmediately = true) {
-      if (!currentUser || !targetName) return;
+      if (!currentUser || !targetName || isDeletedUserName(targetName)) return;
       const uName = currentUser.name;
       const friends = new Set(getMyFriends(uName));
       friends.add(targetName);
@@ -1041,6 +1083,169 @@
       pushPrivateUserPrefsToFirebase(targetName);
     }
 
+    // XÓA 1 TÀI KHOẢN TỪ MÁY CHỦ / HỆ THỐNG DƯỚI QUYỀN @BHR401
+    async function deleteUserAccountByAdmin(targetUserName) {
+      if (!currentUser || currentUser.name !== 'BHR401' || getEffectiveRole(currentUser) === 0) {
+        alert('Chỉ tài khoản quản trị @BHR401 mới có quyền xóa tài khoản!');
+        return false;
+      }
+
+      const cleanName = String(targetUserName || '').trim().replace(/^@+/, '');
+      if (!cleanName) {
+        alert('Vui lòng nhập tên tài khoản cần xóa!');
+        return false;
+      }
+      if (cleanName.toLowerCase() === 'bhr401') {
+        alert('Không thể xóa tài khoản quản trị hệ thống @BHR401!');
+        return false;
+      }
+
+      if (!confirm(`Xác nhận xóa vĩnh viễn tài khoản "${cleanName}" khỏi hệ thống NCSZ?`)) {
+        return false;
+      }
+
+      const lowerKey = cleanName.toLowerCase();
+      const encodedExact = encodeURIComponent(cleanName);
+      const encodedLower = encodeURIComponent(lowerKey);
+
+      if (!Array.isArray(ncszJsonDb.deletedUsers)) ncszJsonDb.deletedUsers = [];
+      if (!ncszJsonDb.deletedUsers.some(d => String(d).toLowerCase() === lowerKey)) {
+        ncszJsonDb.deletedUsers.push(cleanName);
+      }
+
+      ncszJsonDb.users = (ncszJsonDb.users || []).filter(
+        u => u && String(u.name || '').toLowerCase() !== lowerKey
+      );
+
+      Object.keys(ncszJsonDb.friendsByUser || {}).forEach(owner => {
+        if (Array.isArray(ncszJsonDb.friendsByUser[owner])) {
+          ncszJsonDb.friendsByUser[owner] = ncszJsonDb.friendsByUser[owner].filter(
+            fn => String(fn || '').toLowerCase() !== lowerKey
+          );
+        }
+      });
+
+      Object.keys(ncszJsonDb.friendRequestsByUser || {}).forEach(owner => {
+        if (Array.isArray(ncszJsonDb.friendRequestsByUser[owner])) {
+          ncszJsonDb.friendRequestsByUser[owner] = ncszJsonDb.friendRequestsByUser[owner].filter(
+            req => req && String(req.from || '').toLowerCase() !== lowerKey && String(req.to || '').toLowerCase() !== lowerKey
+          );
+        }
+      });
+
+      ['friendsByUser', 'friendRequestsByUser', 'joinedGroupsByUser', 'lastChatByUser',
+       'privateGroupNamesByUser', 'nicknamesByUser', 'avatarsByUser', 'diariesByUser',
+       'blockedChatsByUser', 'clearedChatAtByUser', 'blockedWordsByUser', 'presenceByUser'].forEach(mapKey => {
+        if (ncszJsonDb[mapKey] && typeof ncszJsonDb[mapKey] === 'object') {
+          Object.keys(ncszJsonDb[mapKey]).forEach(k => {
+            if (String(k).toLowerCase() === lowerKey) {
+              delete ncszJsonDb[mapKey][k];
+            }
+          });
+        }
+      });
+
+      if (ncszJsonDb.lastChatByUser?.['BHR401'] && String(ncszJsonDb.lastChatByUser['BHR401'].targetName || '').toLowerCase() === lowerKey) {
+        delete ncszJsonDb.lastChatByUser['BHR401'];
+      }
+
+      saveJsonDb(ncszJsonDb);
+
+      const deleteEndpoints = [
+        `${FB_URL}/ncsz_users/${encodedLower}.json`,
+        `${FB_URL}/ncsz_users/${encodedExact}.json`,
+        `${FB_URL}/ncsz_user_state/${encodedExact}.json`,
+        `${FB_URL}/ncsz_user_state/${encodedLower}.json`,
+        `${FB_URL}/ncsz_friend_requests/${encodedExact}.json`,
+        `${FB_URL}/ncsz_friend_requests/${encodedLower}.json`,
+        `${FB_URL}/ncsz_avatars/${encodedExact}.json`,
+        `${FB_URL}/ncsz_diaries/${encodedExact}.json`,
+        `${FB_URL}/ncsz_presence/${encodedExact}.json`
+      ];
+
+      await Promise.all(
+        deleteEndpoints.map(url => fetch(url, { method: 'DELETE' }).catch(() => {}))
+      );
+
+      // Dọn dẹp lời mời kết bạn còn sót trên Firebase từ tài khoản bị xóa
+      try {
+        const reqRes = await fetch(`${FB_URL}/ncsz_friend_requests.json`);
+        const allReqs = await reqRes.json();
+        if (allReqs && typeof allReqs === 'object') {
+          for (const [toUser, reqMap] of Object.entries(allReqs)) {
+            if (!reqMap || typeof reqMap !== 'object') continue;
+            for (const [rKey, rVal] of Object.entries(reqMap)) {
+              if (rVal && String(rVal.from || '').toLowerCase() === lowerKey) {
+                await fetch(`${FB_URL}/ncsz_friend_requests/${encodeURIComponent(toUser)}/${encodeURIComponent(rKey)}.json`, {
+                  method: 'DELETE'
+                }).catch(() => {});
+              }
+            }
+          }
+        }
+      } catch (e) {}
+
+      if (activeChat && activeChat.type === 'dm' && String(activeChat.realName || '').toLowerCase() === lowerKey) {
+        activeChat = null;
+        document.getElementById('chatHeaderTitle').textContent = 'Tài khoản đã bị xóa';
+        document.getElementById('chatHeaderSub').textContent = 'Chọn nhóm hoặc người bạn khác ở danh sách bên trái';
+        document.getElementById('chatHeaderActions').innerHTML = '';
+        document.getElementById('msgFeed').innerHTML = '';
+        document.getElementById('typingIndicator').textContent = '';
+      }
+
+      renderSidebar();
+      if (document.getElementById('deleteAccountModal')?.style.display === 'flex') {
+        renderDeleteAccountModalList();
+      }
+      alert(`Đã xóa tài khoản "${cleanName}"!`);
+      return true;
+    }
+
+    function openDeleteAccountModal() {
+      if (!currentUser || currentUser.name !== 'BHR401' || getEffectiveRole(currentUser) === 0) {
+        alert('Chỉ tài khoản quản trị @BHR401 mới có quyền mở mục xóa tài khoản!');
+        return;
+      }
+      const inp = document.getElementById('deleteTargetNameInput');
+      if (inp) inp.value = '';
+      renderDeleteAccountModalList();
+      document.getElementById('deleteAccountModal').style.display = 'flex';
+    }
+
+    function renderDeleteAccountModalList() {
+      const box = document.getElementById('adminAccountListContainer');
+      if (!box) return;
+      const users = getUsers().filter(u => u && u.name && String(u.name).toLowerCase() !== 'bhr401');
+      if (users.length === 0) {
+        box.innerHTML = `<div class="empty-box">Không có tài khoản người dùng nào khác để xóa.</div>`;
+        return;
+      }
+      box.innerHTML = users.map(u => {
+        const avImg = getUserAvatar(u.name);
+        return `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; border:1px solid var(--border); border-radius:9px; background:var(--bg-sidebar);">
+            <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+              <div class="item-avatar friend">${avImg ? `<img src="${avImg}" />` : u.name.slice(0, 2).toUpperCase()}</div>
+              <div style="min-width:0;">
+                <div class="item-title">${escapeHtml(u.name)}</div>
+                <div class="item-sub">${escapeHtml(u.gender || 'Khác')} • NS: ${escapeHtml(u.birth || '---')}</div>
+              </div>
+            </div>
+            <button class="btn-sm danger" onclick="deleteUserAccountByAdmin('${escapeHtml(u.name)}')">🗑️ Xóa</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function submitDeleteAccountFromModal() {
+      const inp = document.getElementById('deleteTargetNameInput');
+      if (!inp) return;
+      const target = inp.value.trim();
+      const ok = await deleteUserAccountByAdmin(target);
+      if (ok) inp.value = '';
+    }
+
     async function syncFriendRequestsFromFirebase() {
       if (!currentUser) return;
       const uName = currentUser.name;
@@ -1057,12 +1262,12 @@
               from: val && val.from ? String(val.from) : '',
               to: uName,
               createdAt: (val && val.createdAt) ? Number(val.createdAt) : Date.now()
-            })).filter(r => r.from && r.from !== uName)
+            })).filter(r => r.from && r.from !== uName && !isDeletedUserName(r.from))
           : [];
 
         const bySender = new Map();
         [...localList, ...remoteList].forEach(r => {
-          if (!r || !r.from || r.from === uName) return;
+          if (!r || !r.from || r.from === uName || isDeletedUserName(r.from)) return;
           if (!bySender.has(r.from)) {
             bySender.set(r.from, r);
           }
@@ -1075,8 +1280,8 @@
     }
 
     async function sendFriendRequest(targetName) {
-      if (!currentUser || !targetName || targetName === currentUser.name) {
-        alert('Không thể tự kết bạn với chính tài khoản của bạn!');
+      if (!currentUser || !targetName || targetName === currentUser.name || isDeletedUserName(targetName)) {
+        alert('Không thể tự kết bạn hoặc tài khoản này không còn tồn tại!');
         return;
       }
       if (getMyFriends(currentUser.name).includes(targetName)) {
@@ -1091,7 +1296,6 @@
         return;
       }
 
-      // Nếu đối phương cũng vừa gửi lời mời cho mình thì đồng ý luôn
       const incomingFromTarget = getIncomingFriendRequests(currentUser.name).find(r => r.from === targetName);
       if (incomingFromTarget) {
         await acceptFriendRequest(incomingFromTarget.id, targetName);
@@ -1127,7 +1331,7 @@
     }
 
     async function acceptFriendRequest(reqId, senderName) {
-      if (!currentUser || !senderName) return;
+      if (!currentUser || !senderName || isDeletedUserName(senderName)) return;
       const uName = currentUser.name;
 
       recordFriendAndDm(senderName, true);
@@ -1140,7 +1344,6 @@
         await fetch(`${FB_URL}/ncsz_friend_requests/${encodeURIComponent(uName)}/${encodeURIComponent(reqId)}.json`, {
           method: 'DELETE'
         }).catch(() => {});
-        // Dọn dẹp nếu có key khác cùng người gửi
         const res = await fetch(`${FB_URL}/ncsz_friend_requests/${encodeURIComponent(uName)}.json`);
         const allReqs = await res.json();
         if (allReqs && typeof allReqs === 'object') {
@@ -1228,12 +1431,12 @@
         const merged = [...DEFAULT_USERS];
         if (data && typeof data === 'object') {
           Object.values(data).forEach(u => {
-            if (u && u.name && !merged.some(m => m.name.toLowerCase() === u.name.toLowerCase())) {
+            if (u && u.name && !isDeletedUserName(u.name) && !merged.some(m => m.name.toLowerCase() === u.name.toLowerCase())) {
               merged.push(u);
             }
           });
         }
-        ncszJsonDb.users = merged;
+        ncszJsonDb.users = merged.filter(u => u && u.name && !isDeletedUserName(u.name));
         saveJsonDb(ncszJsonDb);
       } catch (e) {}
     }
@@ -1314,7 +1517,8 @@
         const remote = await res.json();
         if (remote && typeof remote === 'object') {
           if (Array.isArray(remote.friends)) {
-            ncszJsonDb.friendsByUser[currentUser.name] = Array.from(new Set([...getMyFriends(currentUser.name), ...remote.friends]));
+            const validFriends = remote.friends.filter(fn => fn && !isDeletedUserName(fn));
+            ncszJsonDb.friendsByUser[currentUser.name] = Array.from(new Set([...getMyFriends(currentUser.name), ...validFriends]));
           }
           if (Array.isArray(remote.joinedGroups)) {
             ncszJsonDb.joinedGroupsByUser[currentUser.name] = Array.from(new Set([...getMyJoinedGroups(currentUser.name), ...remote.joinedGroups]));
@@ -1331,7 +1535,7 @@
               ...remote.nicknames
             };
           }
-          if (remote.lastChat && !ncszJsonDb.lastChatByUser[currentUser.name]) {
+          if (remote.lastChat && !ncszJsonDb.lastChatByUser[currentUser.name] && !isDeletedUserName(remote.lastChat.targetName)) {
             ncszJsonDb.lastChatByUser[currentUser.name] = remote.lastChat;
           }
           saveJsonDb(ncszJsonDb);
@@ -1349,11 +1553,9 @@
     });
 
     // 1. ĐĂNG NHẬP & ĐĂNG KÝ
-
-    // ==================== XÁC THỰC GOOGLE CHO ĐĂNG KÝ & ĐĂNG NHẬP ====================
     const GOOGLE_OAUTH_CLIENT_ID = '637520641410-di4c2812750eg19v1cb58q2al9pua2sa.apps.googleusercontent.com';
     let verifiedGoogleAccount = null;
-    let pendingGoogleAuthPurpose = null; // 'login' | 'register'
+    let pendingGoogleAuthPurpose = null;
 
     function decodeJwtPayload(token) {
       try {
@@ -1590,7 +1792,7 @@
 
       const found = getUsers().find(u => u.name.toLowerCase() === name.toLowerCase() && u.pass === pass);
       if (!found) {
-        err.textContent = 'Tên hoặc mật khẩu không đúng!';
+        err.textContent = 'Tên hoặc mật khẩu không đúng hoặc tài khoản đã bị xóa!';
         return;
       }
 
@@ -1627,9 +1829,13 @@
 
       if (getUsers().some(u => u.name.toLowerCase() === name.toLowerCase())) {
         btn.disabled = false;
-        btn.textContent = 'Đăng nhập';
+        btn.textContent = 'Lưu & Tạo tài khoản';
         err.textContent = 'Tên tài khoản này đã tồn tại trên hệ thống!';
         return;
+      }
+
+      if (Array.isArray(ncszJsonDb.deletedUsers)) {
+        ncszJsonDb.deletedUsers = ncszJsonDb.deletedUsers.filter(d => String(d).toLowerCase() !== name.toLowerCase());
       }
 
       const newUser = { name, birth, pass, gender, googleEmail: verifiedGoogleAccount.email, createdAt: Date.now() };
@@ -1645,7 +1851,7 @@
       } catch (e) {}
 
       btn.disabled = false;
-      btn.textContent = 'Đăng nhập';
+      btn.textContent = 'Lưu & Tạo tài khoản';
       enterApp({ name, role: 0, birth, gender, googleEmail: verifiedGoogleAccount.email }, true);
       resetGoogleRegVerification();
     }
@@ -1731,7 +1937,8 @@
         4: '404 • JS DEV',
         5: '405 • FUTURE V2'
       };
-      document.getElementById('roleBadge').textContent = `${user.name} (${roleNames[user.role] || 'MEMBER'})`;
+      const inAppName = formatInAppUserLabel(user.name, user.role > 0);
+      document.getElementById('roleBadge').textContent = `${inAppName} (${roleNames[user.role] || 'MEMBER'})`;
 
       setupAdminDock();
       renderSidebar();
@@ -1758,7 +1965,7 @@
 
       const groups = getGroups();
       const savedLastChat = ncszJsonDb.lastChatByUser[user.name];
-      if (savedLastChat && savedLastChat.type === 'dm' && savedLastChat.targetName) {
+      if (savedLastChat && savedLastChat.type === 'dm' && savedLastChat.targetName && !isDeletedUserName(savedLastChat.targetName)) {
         openDmChat(savedLastChat.targetName);
       } else if (savedLastChat && savedLastChat.type === 'group' && groups.some(g => g.id === savedLastChat.id)) {
         openGroupChat(savedLastChat.id);
@@ -1784,7 +1991,7 @@
       document.getElementById('authError').textContent = '';
     }
 
-    // 2. ĐỔI ẢNH ĐẠI DIỆN (GIỮ NGUYÊN KỂ CẢ KHI ĐĂNG XUẤT) & NHẬT KÝ
+    // 2. ĐỔI ẢNH ĐẠI DIỆN & NHẬT KÝ
     function triggerAvatarChange() {
       if (!currentUser) return;
       document.getElementById('avatarPickerInput').click();
@@ -1843,11 +2050,12 @@
       const fallback = realUserName.slice(0, 2).toUpperCase();
       renderAvatarContent(avBox, realUserName, fallback);
 
-      document.getElementById('diaryRealNameTitle').textContent = `NHẬT KÝ • ${realUserName}`;
+      const shownDiaryName = formatInAppUserLabel(realUserName, realUserName === 'BHR401');
+      document.getElementById('diaryRealNameTitle').textContent = `NHẬT KÝ • ${shownDiaryName}`;
       const myNick = (ncszJsonDb.nicknamesByUser[currentUser.name] || {})[realUserName];
       document.getElementById('diarySubInfo').textContent = myNick
-        ? `Tên thật: ${realUserName} (Biệt danh của bạn: ${myNick})`
-        : `Tên thật: ${realUserName}`;
+        ? `Tên thật: ${shownDiaryName} (Biệt danh của bạn: ${myNick})`
+        : `Tên thật: ${shownDiaryName}`;
 
       const isSelfDiary = currentUser.name === realUserName;
       document.getElementById('diaryOwnerComposer').style.display =
@@ -1872,7 +2080,7 @@
         const avImg = getUserAvatar(realUserName);
         container.innerHTML = `
           <div class="diary-post">
-            <div style="font-size:12px; color:var(--text-sub);">Ảnh đại diện hiện tại của <b>${escapeHtml(realUserName)}</b></div>
+            <div style="font-size:12px; color:var(--text-sub);">Ảnh đại diện hiện tại của <b>${escapeHtml(shownDiaryName)}</b></div>
             ${avImg ? `<img class="diary-post-img" src="${avImg}" alt="Avatar" />` : `<div class="empty-box">Chưa có ảnh đại diện nào được đăng vào nhật ký.</div>`}
           </div>`;
         return;
@@ -1885,7 +2093,7 @@
         return `
           <div class="diary-post">
             <div style="display:flex; justify-content:space-between; font-size:11.5px; color:var(--text-sub);">
-              <span><b>${escapeHtml(realUserName)}</b> • Ảnh đại diện</span>
+              <span><b>${escapeHtml(shownDiaryName)}</b> • Ảnh đại diện</span>
               <span>${escapeHtml(post.timeText || '')}</span>
             </div>
             ${post.caption ? `<div style="margin-top:6px; font-size:13.5px;">${escapeHtml(post.caption)}</div>` : ''}
@@ -1897,7 +2105,7 @@
               <span style="font-size:11.5px; color:var(--text-sub);">💬 ${comments.length} bình luận</span>
             </div>
             <div class="diary-comment-list">
-              ${comments.map(c => `<div class="diary-comment-item"><b>${escapeHtml(c.author)}</b>: ${escapeHtml(c.text)}</div>`).join('')}
+              ${comments.map(c => `<div class="diary-comment-item"><b>${escapeHtml(formatInAppUserLabel(c.author, c.author === 'BHR401'))}</b>: ${escapeHtml(c.text)}</div>`).join('')}
             </div>
             <div style="display:flex; gap:6px; margin-top:8px;">
               <input type="text" id="cmtInput_${escapeHtml(post.id)}" placeholder="Viết bình luận..." style="flex:1; padding:6px 10px; border-radius:7px; border:1px solid var(--border); background:var(--bg-main); color:var(--text-main); font-size:12.5px;" onkeydown="if(event.key==='Enter') addDiaryComment('${escapeHtml(realUserName)}', '${escapeHtml(post.id)}')" />
@@ -2080,10 +2288,10 @@
         const realName = activeChat.realName || activeChat.title;
         const shownName = getChatDisplayName(realName);
         titleEl.textContent = shownName;
-        renderAvatarContent(avEl, realName, shownName.slice(0, 2).toUpperCase());
+        renderAvatarContent(avEl, realName, shownName.replace(/^@+/, '').slice(0, 2).toUpperCase());
         const pText = formatPresenceText(realName);
         const isLive = pText === 'Đang truy cập';
-        const nickHint = shownName !== realName ? ` • Biệt danh của ${realName}` : '';
+        const nickHint = shownName !== realName && shownName !== formatInAppUserLabel(realName, realName === 'BHR401') ? ` • Biệt danh của ${realName}` : '';
         subEl.innerHTML = `<span class="${isLive ? 'presence-active' : ''}">${escapeHtml(pText)}</span>${escapeHtml(nickHint)} • Bấm ảnh để xem nhật ký`;
       } else if (activeChat.type === 'group') {
         const grpObj = getGroups().find(g => g.id === activeChat.id);
@@ -2092,7 +2300,7 @@
         avEl.className = 'item-avatar ' + (activeChat.featured ? 'study' : '');
         avEl.textContent = activeChat.featured ? '403' : shownGrpName.slice(0, 2).toUpperCase();
         const ownerStatus = formatPresenceText(activeChat.owner);
-        subEl.textContent = `${activeChat.desc} • Chủ nhóm: ${ownerStatus}`;
+        subEl.textContent = `${activeChat.desc} • Chủ nhóm (${formatInAppUserLabel(activeChat.owner, activeChat.owner === 'BHR401')}): ${ownerStatus}`;
       }
     }
 
@@ -2146,6 +2354,9 @@
       if (r === 0) { dock.style.display = 'none'; return; }
       dock.style.display = 'flex';
 
+      if (r > 0 && currentUser.name === 'BHR401') {
+        dock.innerHTML += `<button class="admin-btn btn-danger-admin" onclick="openDeleteAccountModal()"><span>🗑️ Xóa tài khoản (@BHR401)</span><span>Del</span></button>`;
+      }
       if (r === 1 || r === 2) {
         dock.innerHTML += `<button class="admin-btn btn-r2" onclick="openCreateGroupModal(true)"><span>⭐ Tạo nhóm nổi bật (403)</span><span>+</span></button>`;
       }
@@ -2159,10 +2370,10 @@
         dock.innerHTML += `<button class="admin-btn btn-r4" onclick="openWordFilterModal()"><span>🚫 Chặn từ toàn hệ thống (@dm1n404)</span><span>Sync</span></button>`;
       }
       if (r === 5) {
-        dock.innerHTML += `<button class="admin-btn btn-r5" onclick="alert('Tài khoản BHR401 [@dm1n405] đang chờ kích hoạt cho phiên bản NCSZ 2.0!')"><span>🚀 Slot Dự Phòng (Bản sau này)</span><span>v2</span></button>`;
+        dock.innerHTML += `<button class="admin-btn btn-r5" onclick="alert('Tài khoản @BHR401 [@dm1n405] đang chờ kích hoạt cho phiên bản NCSZ 2.0!')"><span>🚀 Slot Dự Phòng (Bản sau này)</span><span>v2</span></button>`;
       }
       if (r > 0) {
-        dock.innerHTML += `<button class="admin-btn btn-r2" onclick="promptChangeAdminPass()"><span>🔑 Đổi mật khẩu BHR401</span><span>Key</span></button>`;
+        dock.innerHTML += `<button class="admin-btn btn-r2" onclick="promptChangeAdminPass()"><span>🔑 Đổi mật khẩu @BHR401</span><span>Key</span></button>`;
       }
     }
 
@@ -2315,7 +2526,7 @@
             const row = document.createElement('div');
             row.className = 'list-item';
             row.innerHTML = `
-              <div class="item-avatar friend" onclick="event.stopPropagation(); openUserDiary('${escapeHtml(u.name)}')" title="Xem nhật ký">${avImg ? `<img src="${avImg}" />` : shownName.slice(0, 2).toUpperCase()}</div>
+              <div class="item-avatar friend" onclick="event.stopPropagation(); openUserDiary('${escapeHtml(u.name)}')" title="Xem nhật ký">${avImg ? `<img src="${avImg}" />` : shownName.replace(/^@+/, '').slice(0, 2).toUpperCase()}</div>
               <div class="item-body" onclick="openDmChat('${escapeHtml(u.name)}')">
                 <div class="item-title">${escapeHtml(shownName)}</div>
                 <div class="item-sub ${isLive ? 'presence-active' : ''}">${escapeHtml(pText)}</div>
@@ -2349,7 +2560,7 @@
           div.className = 'list-item' + (isActive ? ' active' : '');
           div.onclick = () => openDmChat(friendName);
           div.innerHTML = `
-            <div class="item-avatar friend" onclick="event.stopPropagation(); openUserDiary('${escapeHtml(friendName)}')" title="Xem nhật ký">${avImg ? `<img src="${avImg}" />` : shownName.slice(0, 2).toUpperCase()}</div>
+            <div class="item-avatar friend" onclick="event.stopPropagation(); openUserDiary('${escapeHtml(friendName)}')" title="Xem nhật ký">${avImg ? `<img src="${avImg}" />` : shownName.replace(/^@+/, '').slice(0, 2).toUpperCase()}</div>
             <div class="item-body">
               <div class="item-title">${escapeHtml(shownName)}</div>
               <div class="item-sub ${isLive ? 'presence-active' : ''}">${escapeHtml(pText)}</div>
@@ -2433,6 +2644,10 @@
     }
 
     function openDmChat(friendName) {
+      if (isDeletedUserName(friendName)) {
+        alert('Tài khoản này đã bị xóa khỏi hệ thống!');
+        return;
+      }
       const dmId = 'dm_' + [currentUser.name, friendName].sort().join('_');
       activeChat = { type: 'dm', id: dmId, realName: friendName, title: friendName };
       ncszJsonDb.lastChatByUser[currentUser.name] = { type: 'dm', id: dmId, targetName: friendName };
@@ -2767,7 +2982,7 @@
       }
 
       if (checkedFriends.length > 0) {
-        const welcomeText = `${currentUser.name} đã tạo nhóm và mời: ${checkedFriends.map(n => getChatDisplayName(n)).join(', ')}.`;
+        const welcomeText = `${formatInAppUserLabel(currentUser.name, currentUser.name === 'BHR401')} đã tạo nhóm và mời: ${checkedFriends.map(n => getChatDisplayName(n)).join(', ')}.`;
         const now = new Date();
         const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
         await fetch(`${FB_URL}/ncsz_msgs/${grpId}.json`, {
@@ -2782,8 +2997,7 @@
       openGroupChat(newGrp.id);
     }
 
-
-    // ==================== MENU NHÓM (≣), THÀNH VIÊN, THOÁT NHÓM & BÁO CÁO BHR401 ====================
+    // ==================== MENU NHÓM (≣), THÀNH VIÊN, THOÁT NHÓM & BÁO CÁO @BHR401 ====================
     let inspectedGroupId = null;
 
     function collectGroupMembers(groupObj) {
@@ -2791,15 +3005,15 @@
       const set = new Set();
       if (groupObj.owner) set.add(groupObj.owner);
       if (Array.isArray(groupObj.members)) {
-        groupObj.members.forEach(m => { if (m) set.add(m); });
+        groupObj.members.forEach(m => { if (m && !isDeletedUserName(m)) set.add(m); });
       }
       const savedMap = ncszJsonDb.groupMembersById && ncszJsonDb.groupMembersById[groupObj.id];
       if (Array.isArray(savedMap)) {
-        savedMap.forEach(m => { if (m) set.add(m); });
+        savedMap.forEach(m => { if (m && !isDeletedUserName(m)) set.add(m); });
       }
       const msgs = ncszJsonDb.messagesByRoom && ncszJsonDb.messagesByRoom[groupObj.id];
       if (Array.isArray(msgs)) {
-        msgs.forEach(msg => { if (msg && msg.sender) set.add(msg.sender); });
+        msgs.forEach(msg => { if (msg && msg.sender && !isDeletedUserName(msg.sender)) set.add(msg.sender); });
       }
       if (currentUser && getMyJoinedGroups(currentUser.name).includes(groupObj.id)) {
         set.add(currentUser.name);
@@ -3009,7 +3223,7 @@
           return `
             <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg-sidebar);">
               <div style="display:flex; align-items:center; gap:10px; min-width:0; cursor:pointer;" onclick="openUserDiary('${escapeHtml(memberName)}')">
-                <div class="item-avatar">${avImg ? `<img src="${avImg}" />` : shownName.slice(0, 2).toUpperCase()}</div>
+                <div class="item-avatar">${avImg ? `<img src="${avImg}" />` : shownName.replace(/^@+/, '').slice(0, 2).toUpperCase()}</div>
                 <div style="min-width:0;">
                   <div class="item-title">${escapeHtml(shownName)}${isOwner ? ' • Chủ nhóm' : ''}</div>
                   <div class="item-sub">${escapeHtml(formatPresenceText(memberName))}</div>
@@ -3118,9 +3332,8 @@
 
       closeModal('groupReportModal');
       closeModal('groupMenuModal');
-      alert('Đã gửi báo cáo nhóm không an toàn tới BHR401!');
+      alert('Đã gửi báo cáo nhóm không an toàn tới @BHR401!');
     }
-
 
     // ==================== HỦY KẾT BẠN, TÌM KIẾM TỪ KHÓA & TỰ ĐỘNG CHẶN TỪ TOÀN HỆ THỐNG ====================
     const DEFAULT_BLOCKED_LIST = ['cc', 'cặc', 'lồn', 'chatgpt', 'deepseek', 'grok'];
@@ -3269,7 +3482,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             words: parsed,
-            updatedBy: 'BHR401 [@dm1n404]',
+            updatedBy: '@BHR401 [@dm1n404]',
             updatedAt: Date.now()
           })
         });
@@ -3312,9 +3525,9 @@
       }
     }
 
-    // 8. LIVE JS EDITOR (BHR401 @dm1n404)
+    // 8. LIVE JS EDITOR (@BHR401 @dm1n404)
     function openJsEditor() {
-      if (![1, 4].includes(getEffectiveRole(currentUser))) { alert('Quyền JS Editor chỉ dành cho BHR401 (401/404)!'); return; }
+      if (![1, 4].includes(getEffectiveRole(currentUser))) { alert('Quyền JS Editor chỉ dành cho @BHR401 (401/404)!'); return; }
       const savedCustomJs = localStorage.getItem('ncsz_custom_js');
       const coreCode = document.getElementById('ncszCoreScript').textContent;
       document.getElementById('liveJsEditor').value = savedCustomJs || coreCode.trim();
@@ -3349,10 +3562,10 @@
 
     function promptChangeAdminPass() {
       if (!isGenuineAdmin(currentUser)) {
-        alert('Chỉ BHR401 thật mới được đổi mật khẩu quản trị!');
+        alert('Chỉ @BHR401 thật mới được đổi mật khẩu quản trị!');
         return;
       }
-      const nextPass = prompt('Nhập mật khẩu mới cho tài khoản BHR401 (khác @dm1n401-405):');
+      const nextPass = prompt('Nhập mật khẩu mới cho tài khoản @BHR401 (khác @dm1n401-405):');
       if (nextPass === null) return;
       const nextRole = prompt('Nhập cấp quyền (1 = 401 Master, 2 = 402 Featured, 3 = 403 Mod, 4 = 404 JS Dev, 5 = 405 v2):', String(getEffectiveRole(currentUser)));
       if (nextRole === null) return;
@@ -3365,14 +3578,11 @@
           4: '404 • JS DEV',
           5: '405 • FUTURE V2'
         };
-        document.getElementById('roleBadge').textContent = `${currentUser.name} (${roleNames[getEffectiveRole(currentUser)] || 'MEMBER'})`;
+        document.getElementById('roleBadge').textContent = `${formatInAppUserLabel(currentUser.name, true)} (${roleNames[getEffectiveRole(currentUser)] || 'MEMBER'})`;
         setupAdminDock();
-        alert('Đã đổi mật khẩu quản trị cho BHR401 thành công!');
+        alert('Đã đổi mật khẩu quản trị cho @BHR401 thành công!');
       }
     }
-
-
-
 
     // ==================== GỌI THOẠI & VIDEO (WEBRTC + FIREBASE) ====================
     const RTC_CONFIG = {
@@ -3712,7 +3922,6 @@
       const targetUrl = 'https://bhr401.github.io/Not-AI-2.0_ud/';
       window.open(targetUrl, '_blank', 'noopener,noreferrer');
     }
-
 
     // ==================== NÚT CHẶN BOT (CHỈ MỞ KHI NHẤP THẬT) ====================
     (function setupHumanGate() {
